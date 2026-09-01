@@ -43,7 +43,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 
 ```
 $ make build && ./bin/gateway -version
-inferroute 60330a1 (commit 60330a132ff3, built 2026-09-01T18:50:12+05:00, go1.27.0 windows/amd64)
+inferroute c8cf84f (commit c8cf84fd583e, built 2026-09-01T21:49:37+05:00, go1.27.0 windows/amd64)
 
 $ ./bin/gateway
 gateway: serving is not implemented yet: the HTTP listeners are IR-013

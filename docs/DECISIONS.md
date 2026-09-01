@@ -55,6 +55,10 @@ real alternative.
 | D-03 | Phases 0–6 fully decomposed; 11–15 deliberately coarse | Decomposing Phase 15 now would invent detail we do not have | Full decomposition up front (fiction) |
 | D-04 | Documentation is written before implementation and updated in the same PR as code | Prevents the "docs later" debt that makes documents untrustworthy | Docs at the end of a phase |
 | D-05 | Task IDs are permanent and never reused, even when withdrawn | Historical references in commits and incidents stay resolvable | Renumbering |
+| D-06 | The Go module path is plain `inferroute`, with no hosting prefix | The repository is not yet published, and a wrong prefix would be baked into every import line in the tree. A rename later is one `go mod edit -module` plus a mechanical import rewrite | `github.com/<owner>/inferroute` — would require inventing an owner (KI-007) |
+| D-07 | One lint command, one pinned version: `golangci-lint run` from the version in the `Makefile` | It runs the linters, the `govet` checks, and the formatter check, so there is exactly one thing to keep in sync with CI. A floating version turns an unrelated commit red the day the linter adds a check | Separate `go vet` and `gofumpt -l` steps (three ways to disagree), or `@latest` |
+| D-08 | `internal/store` may import the domain packages whose interfaces it implements; those packages may never import `store` | Interfaces are declared by the consumer, so `auth` owns the repository interface and `store` satisfies it. The opposite direction is an import cycle | A `store`-owned interface package that everything imports (inverts the dependency and leaks SQL shapes upward) |
+| D-09 | The GitHub repository is `inferroute`, described and tagged for what is **built**, not what is planned | A description that advertises routing, caching, and cost tracking before Phase 4 is a false claim in the most public place in the project | A feature-list description written from `ROADMAP.md` |
 
 ### 2.2 API surface
 

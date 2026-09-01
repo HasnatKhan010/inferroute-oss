@@ -52,7 +52,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 
 | ID | Phase | Task | Status | Dependencies | Verification |
 |----|-------|------|--------|--------------|--------------|
-| IR-010 | 1 | Bootstrap the Go module, layout, Makefile, lint config | PLANNED | IR-001, IR-002 | `make build lint` green on a clean clone; an illegal import fails `depguard` |
+| IR-010 | 1 | Bootstrap the Go module, layout, Makefile, lint config | IN_PROGRESS | IR-001, IR-002 | `make build lint` green on a clean clone; an illegal import fails `depguard` |
 | IR-011 | 1 | Configuration loader with fail-fast validation and `Secret` type | PLANNED | IR-010 | L-01, L-02, L-03; a `Secret` redacts under `%v`, `%s`, `slog`, `json.Marshal` |
 | IR-012 | 1 | Structured logging with redaction and the canonical request line | PLANNED | IR-011 | K-05, K-06, K-07; exactly one `info` line per request |
 | IR-013 | 1 | HTTP server, public + internal listeners, graceful shutdown | PLANNED | IR-011, IR-012 | L-05, L-06, K-08; `/metrics` absent from `:8080` |
@@ -65,6 +65,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-020 | 1 | Request limits, timeouts, security headers, CORS | PLANNED | IR-014, IR-015 | A-07, A-10, A-11, A-12; oversized body rejected without full read |
 | IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | PLANNED | IR-010, IR-004 | CI green on clean clone; injected lint error / failing test / fake secret each fail |
 | IR-022 | 1 | Test-only fake provider and in-process integration harness | PLANNED | IR-017, IR-018, IR-019 | `make test` runs integration with no network; fake provider refused in production config |
+| IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | PLANNED | IR-010 | 20 consecutive `make test` runs exit 0 on the Windows reference machine; the fix is documented in `deployment/local.md §11` rather than a retry loop in the Makefile |
 
 ## Phase 2 — Provider Abstraction
 

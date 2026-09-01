@@ -14,12 +14,19 @@ provider credentials required.
 | Tool | Version | Required for | Verify |
 |------|---------|--------------|--------|
 | Go | ≥ 1.23 | Everything | `go version` |
+| A C compiler | any | `go test -race` (`make test`, `make cover`) | `gcc --version` |
 | Docker + Compose v2 | recent | Postgres, Redis, observability stack | `docker compose version` |
 | Make | any | Task entry points | `make --version` |
 | Node.js | ≥ 20 | Dashboard (Phase 11+) | `node --version` |
 | `psql` | ≥ 15 | Manual inspection (optional) | `psql --version` |
 | `redis-cli` | any | Manual inspection (optional) | `redis-cli --version` |
 | k6 | ≥ 0.50 | Load testing (Phase 12+) | `k6 version` |
+
+The C compiler is not optional in practice: Go's race detector requires cgo, so without one
+`make test` fails with `-race requires cgo`. Linux and macOS have this by default. Windows does
+not — install a MinGW-w64 toolchain (for example a [winlibs](https://winlibs.com/) build) and put
+its `bin` directory on `PATH`. Verify it can **link**, not just run: `gcc --version` succeeds on a
+partially extracted toolchain, while compiling a trivial `int main(void){return 0;}` does not.
 
 ### Versions verified on the reference machine
 
@@ -28,11 +35,17 @@ Installed and verified by IR-001 on 2026-09-01 (Windows 11 Pro 26200, Git Bash):
 | Tool | Verified version | Command |
 |------|------------------|---------|
 | Go | `go1.27.0 windows/amd64` | `go version` |
+| gcc (MinGW-w64, UCRT) | `16.1.0` (winlibs `x86_64-ucrt-posix-seh r4`) | `gcc --version` |
 | Docker Engine | `29.7.2` (client and server, API 1.55, server `linux/amd64`) | `docker version` |
 | Docker Compose | `v5.4.0` | `docker compose version` |
 | Make | `GNU Make 4.4.1` | `make --version` |
 | Node.js | `v24.18.0` (npm `11.16.0`) | `node --version` |
 | git | `2.55.0.windows.3` | `git --version` |
+
+The C compiler was **not** part of the IR-001 install — the gap surfaced in IR-010, when `make test`
+failed with `-race requires cgo`. It was added then, and verified by linking a trivial C program
+rather than by reading `gcc --version`: a partially extracted MinGW passes the version check and
+then fails with `cannot find -lkernel32`.
 
 `psql`, `redis-cli`, and k6 are **not** installed. They are optional: `psql` and `redis-cli`
 are for manual inspection only (§7, §8) — the containers ship their own clients, reachable
@@ -168,49 +181,68 @@ functionality — the environment guard exists to make that structurally impossi
 
 ## 6. Common commands
 
+`make` with no target prints this list from the `Makefile` itself, which is the copy to trust if
+the two ever disagree.
+
+### 6.1 Available now (IR-010)
+
 ```bash
-make dev              # full local stack + gateway with live reload
+make build            # build ./cmd/... into ./bin, stamped with version and commit
 ```
 
 ```bash
-make run              # gateway only, against already-running dependencies
+make test             # unit tests, -race -short, order shuffled
 ```
 
 ```bash
-make build            # build ./cmd/... into ./bin
+make lint             # golangci-lint run: the linters, the govet checks, and the gofumpt check
 ```
 
 ```bash
-make test             # unit tests, -race, -short
+make fmt              # apply gofumpt
 ```
 
 ```bash
-make test-integration # brings up Postgres + Redis, runs -tags=integration
+make run              # run the gateway from source
 ```
 
 ```bash
-make lint             # golangci-lint, gofumpt check, go vet
+make cover            # coverage profile, printed total, and coverage.html
 ```
 
 ```bash
-make migrate-up       # apply migrations
+make tools            # install the pinned golangci-lint into $(go env GOBIN)
 ```
 
 ```bash
-make migrate-status   # show applied and pending migrations
+make clean            # remove ./bin and the coverage artifacts
 ```
 
-```bash
-make seed             # dev user, key, provider, model, routes
-```
+Two notes on these:
 
-```bash
-make db-reset         # drop, recreate, migrate, seed (destructive, local only)
-```
+- `make run` **exits non-zero** until the HTTP listeners land (IR-013). A process that exits 0
+  without serving would look healthy to a supervisor, so the placeholder fails loudly instead.
+- `make lint` is one command on purpose. `golangci-lint run` includes the `govet` checks and
+  reports the enabled formatter's findings, so a separate `go vet` or `gofumpt -l` step would be a
+  second way to run the same check — and the two would eventually disagree about the version.
+- `make cover` writes `coverage.html` rather than opening a browser, so it behaves identically on
+  a developer machine and in CI.
 
-```bash
-make docs-check       # link check + verify docs/TASKS.md ID uniqueness
-```
+### 6.2 Arrive with the task that needs them
+
+These are specified, not yet written. The owning task adds the target and updates this list in the
+same change.
+
+| Command | Purpose | Task |
+|---------|---------|------|
+| `make docs-check` | link check + verify `docs/TASKS.md` ID uniqueness | IR-004 |
+| `make test-integration` | brings up Postgres + Redis, runs `-tags=integration` | IR-022 |
+| `make migrate-up` | apply migrations | IR-080 |
+| `make migrate-status` | show applied and pending migrations | IR-080 |
+| `make migrate-new name=…` | scaffold a new migration pair | IR-080 |
+| `make dev` | full local stack + gateway with live reload | IR-089 |
+| `make seed` | dev user, key, provider, model, routes | IR-089 |
+| `make db-reset` | drop, recreate, migrate, seed (destructive, local only) | IR-089 |
 
 ## 7. Database work
 
@@ -302,6 +334,8 @@ go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
 | Integration tests fail with "database does not exist" | Dependencies not running | `make test-integration` (it manages them) |
 | Slow first request after startup | Cold connection pools and registry load | Expected; `/ready` reports when warm |
 | `go`/`docker`/`make: command not found` right after installing them | The shell was open before the installer appended to `PATH` | Open a new shell. See the note in §1 |
+| `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1` | No C compiler on `PATH` | Install a MinGW-w64 toolchain and add its `bin` to `PATH` (§1). If `gcc --version` works but `gcc` cannot link (`cannot find -lkernel32`), the extraction was incomplete — re-extract |
+| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** Something (typically real-time antivirus) still holds the freshly-executed `-race` test binary when `go` removes its build directory. Not a test failure — see KI-008 | Re-run. To stop it recurring, exclude `go env GOTMPDIR` and `go env GOCACHE` from real-time scanning |
 | Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
 
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).

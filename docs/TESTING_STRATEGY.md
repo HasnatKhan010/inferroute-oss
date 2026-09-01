@@ -150,7 +150,7 @@ not a formality.
 | Job | Runs | Blocking |
 |-----|------|----------|
 | `build` | `go build ./...` (+ `web` build from Phase 11) | yes |
-| `lint` | `golangci-lint run`, `gofumpt -l`, `go vet` | yes |
+| `lint` | `golangci-lint run` (one command: the linters, the `govet` checks, and the `gofumpt` check) | yes |
 | `unit` | `go test -race -short ./...` | yes |
 | `integration` | `go test -race -tags=integration ./test/...` with Postgres + Redis services | yes |
 | `sdk-compat` | Official OpenAI SDK scripts against a running gateway (Phase 2+) | yes |
@@ -166,23 +166,28 @@ flaky test destroys trust in the whole suite, and then nobody reads failures.
 ## 11. Local commands
 
 ```bash
-make test              # unit, short, race
+make test              # unit, short, race, order shuffled
 ```
 
 ```bash
-make test-integration  # brings up Postgres + Redis, runs tagged tests
+make lint              # golangci-lint run: linters + govet checks + gofumpt check
 ```
 
 ```bash
-make test-all          # everything except load
+make cover             # coverage profile, printed total, and coverage.html
+```
+
+`make test` and `make cover` pass `-race`, which requires cgo and therefore a C compiler
+([deployment/local.md §1](deployment/local.md)).
+
+Specified but not yet built — the owning task adds the target:
+
+```bash
+make test-integration  # brings up Postgres + Redis, runs tagged tests   (IR-022)
 ```
 
 ```bash
-make lint              # golangci-lint + gofumpt check + go vet
-```
-
-```bash
-make cover             # coverage report, opens HTML
+make test-all          # everything except load                          (IR-022)
 ```
 
 ## 12. Test naming and structure

@@ -1,0 +1,73 @@
+# InferRoute — line ending and diff attributes
+#
+# The authoring machine is Windows; the build and runtime targets are Linux
+# containers. Without normalization, a CRLF that is harmless in an editor becomes
+# a broken container entrypoint ("/bin/sh^M: bad interpreter") or a Makefile that
+# will not parse. Everything is therefore stored AND checked out as LF.
+
+# Default: treat as text, normalize to LF in the repository and in the working tree.
+* text=auto eol=lf
+
+# ---------------------------------------------------------------------------
+# Files where LF is not cosmetic but required
+# ---------------------------------------------------------------------------
+*.go            text eol=lf
+*.mod           text eol=lf
+*.sum           text eol=lf
+*.sh            text eol=lf
+*.bash          text eol=lf
+Makefile        text eol=lf
+makefile        text eol=lf
+*.mk            text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.json          text eol=lf
+*.sql           text eol=lf
+*.md            text eol=lf
+*.ts            text eol=lf
+*.tsx           text eol=lf
+*.js            text eol=lf
+*.jsx           text eol=lf
+*.css           text eol=lf
+.env.example    text eol=lf
+.gitignore      text eol=lf
+.gitattributes  text eol=lf
+
+# ---------------------------------------------------------------------------
+# Windows-only scripts genuinely need CRLF
+# ---------------------------------------------------------------------------
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.ps1           text eol=crlf
+
+# ---------------------------------------------------------------------------
+# Binary — never normalize, never diff as text
+# ---------------------------------------------------------------------------
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.pdf           binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.gz            binary
+*.zip           binary
+*.exe           binary
+
+# ---------------------------------------------------------------------------
+# Diff and review behavior
+# ---------------------------------------------------------------------------
+# go.sum is a generated pin: reviewing it line by line is noise, but it must
+# still be committed and its changes must still be visible in the diff stat.
+go.sum          linguist-generated=true
+
+# Lockfiles are generated; collapse them in reviews for the same reason.
+package-lock.json  linguist-generated=true
+pnpm-lock.yaml     linguist-generated=true
+
+# Recorded provider fixtures are data, not code, and should not skew language stats.
+**/testdata/**  linguist-vendored=true

@@ -1,0 +1,140 @@
+# Decisions
+
+Status: **Authoritative index**
+Last updated: 2026-09-01
+Formal records: [adr/](adr/) · Open questions: [PROJECT_SPEC.md §12](PROJECT_SPEC.md)
+
+This file is the **index and log of every decision that constrains future work**. Significant,
+hard-to-reverse decisions get a full [ADR](adr/README.md); smaller but still binding decisions are
+recorded inline in §2 rather than being spread through prose where nobody will find them.
+
+Rules:
+
+- A decision that is not written down here or in an ADR **does not exist**, and the next person is
+  free to decide differently. That is exactly the rework this project is structured to avoid.
+- Decisions are **never edited in place** once `Accepted`. They are superseded by a new record that
+  states what changed and why.
+- Inventing an API, interface, table, environment variable, or provider behavior without recording
+  the decision is prohibited ([AGENTS.md](../AGENTS.md)).
+
+---
+
+## 1. Architecture Decision Records
+
+| ADR | Title | Status | Constrains |
+|-----|-------|--------|-----------|
+| [0001](adr/0001-use-go-for-the-gateway.md) | Use Go for the gateway | Accepted | All backend code, dependency policy, deployment shape |
+| [0002](adr/0002-openai-compatible-api-as-the-contract.md) | OpenAI-compatible API as the external contract | Accepted | Every endpoint, error shape, and field name; SDK compatibility tests |
+| [0003](adr/0003-provider-adapter-abstraction.md) | Provider adapter abstraction with normalized types | Accepted | Every adapter; where retries and classification live |
+| [0004](adr/0004-postgres-system-of-record-redis-ephemeral.md) | PostgreSQL is the system of record; Redis holds ephemeral state only | Accepted | Schema, Redis key policy, degradation behavior |
+| [0005](adr/0005-composable-routing-pipeline.md) | Composable filter + strategy routing pipeline, decided once per request | Accepted | Router, strategies, fallback, explainability |
+| [0006](adr/0006-api-key-storage-hmac-sha256.md) | API keys stored as HMAC-SHA256 digests with a server pepper | Accepted | Auth path, key format, rotation and compromise procedures |
+| [0007](adr/0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted | Instrumentation, dashboards, alerting |
+| [0008](adr/0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted | Package structure, `depguard` rules |
+| 0009 | Initial provider adapters | **Proposed** — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
+| 0010 | Configuration authority: file vs. database | **Proposed** — IR-006 | Registry loading, reload semantics, Phase 7 scope |
+| 0011 | Token estimation approach | **Proposed** — IR-007 | Usage accuracy, `usage_source` labeling, tpm limiting |
+| [0012](adr/0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted | Distribution and contribution terms; which dependency licenses are acceptable |
+
+The three `Proposed` records are the decisions that must be made before the work they constrain
+starts. They are tracked as Phase 0 tasks; nothing in Phase 2, 3, or 8 may be built around an
+assumed answer. ADR-0012 is numbered after them because ADR numbers are permanent and 0009–0011
+were already reserved when the license was decided.
+
+## 2. Recorded decisions that do not need an ADR
+
+Binding, but narrow enough that a table entry is the right weight. Each was a real choice with a
+real alternative.
+
+### 2.1 Project and process
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-01 | Project name is **InferRoute**; task IDs are `IR-###` | The working directory and the owner's instruction | "NexusAI" appeared in the initial brief and is treated as stale template text — flagged for override |
+| D-02 | `TASKS.md` is the single source of truth for status; `IMPLEMENTATION_PLAN.md` for scope | One place to look, and status churn does not touch scope text | Status in the plan (merge conflicts, drift) |
+| D-03 | Phases 0–6 fully decomposed; 11–15 deliberately coarse | Decomposing Phase 15 now would invent detail we do not have | Full decomposition up front (fiction) |
+| D-04 | Documentation is written before implementation and updated in the same PR as code | Prevents the "docs later" debt that makes documents untrustworthy | Docs at the end of a phase |
+| D-05 | Task IDs are permanent and never reused, even when withdrawn | Historical references in commits and incidents stay resolvable | Renumbering |
+
+### 2.2 API surface
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-10 | Reject unknown JSON fields on client input | A client typo fails loudly instead of being silently ignored; documented deviation from OpenAI | Silent ignore (OpenAI-like, but hides bugs) |
+| D-11 | Distinguish absent from zero using pointer scalars | `temperature: 0` and no `temperature` must reach a provider differently | Value types with sentinel defaults |
+| D-12 | `/v1/responses` implements a **stateless subset**; `store` and `previous_response_id` return `unsupported_parameter` | Server-side conversation state is a different product; silent ignore would corrupt client expectations | Silently accepting and ignoring the fields |
+| D-13 | One `401 invalid_api_key` for every authentication failure mode | A distinguishable "unknown key" is a key-enumeration oracle | Specific messages per failure |
+| D-14 | `X-InferRoute-*` response headers expose provider, model, attempts, cache | Debuggability for clients without breaking OpenAI compatibility | Extra JSON fields (would break strict SDK parsers) |
+| D-15 | Client-supplied `user` is telemetry only, never an authorization input | It is unauthenticated client input | Treating it as a tenant identifier |
+
+### 2.3 Reliability
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-20 | **Full** jitter on backoff, not equal or decorrelated jitter | Synchronized retries across instances turn a provider blip into a retry storm | Equal jitter (still clusters) |
+| D-21 | `MAX_ATTEMPTS=3` total, ≤1 retry on the same provider, then fall back | Bounds worst-case latency and cost while still surviving a single bad instance | Unbounded or per-provider retry counts |
+| D-22 | Retry budget of 20% of request volume | A global cap makes a retry storm structurally impossible, not just unlikely | Per-request limits only |
+| D-23 | The circuit breaker is keyed **per provider**, not per route or per model | One model's traffic protects every other model using that provider | Per-route breakers (slow to trip, N× state) |
+| D-24 | Health probes and breakers are independent signals | They measure different things (synthetic vs. real); their disagreement is diagnostic | Deriving health from breaker state |
+| D-25 | The router is invoked **exactly once** per request; fallback walks a pre-computed list | Re-selection mid-request is unexplainable and can bypass filters | Re-running selection per attempt |
+| D-26 | No retry or fallback after the first response byte is flushed, enforced by a writer flag | Duplicated tokens the client already received is corruption, not a retry | Best-effort convention |
+| D-27 | Rate limiting **fails open** when Redis is unavailable; per-instance limits apply | Availability over precision for a protective control; the alternative is a total outage | Fail closed |
+| D-28 | Auth **fails closed** on cache miss during a Postgres outage, returning `503` not `401` | A wrongful `401` tells a client their key is invalid, which is worse than an honest outage | Fail open (security hole) or `401` (lies) |
+
+### 2.4 Data and storage
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-30 | No ORM; hand-written parameterized SQL with named queries | Predictable plans, reviewable queries, no hidden N+1 | GORM / sqlc-style generation |
+| D-31 | Monthly declarative partitions for `requests` and `request_usage` | Retention becomes `DETACH`+`DROP` instead of a mass `DELETE` | Single large tables |
+| D-32 | `text` + `CHECK` constraints instead of PostgreSQL enums | Adding a value is a cheap migration, not a type alteration | Native enums |
+| D-33 | `numeric(18,8)` for money; never floating point | Financial arithmetic must be exact | `double precision` |
+| D-34 | Prices are snapshotted onto each usage row | Historical cost must not change when a price changes | Joining to a live price table |
+| D-35 | Two database roles: `inferroute_migrate` (DDL) and `inferroute_app` (DML only) | The application cannot alter its own schema at runtime | One superuser role |
+| D-36 | Usage is written asynchronously through a bounded buffer, and overflow is **counted, never silent** | Billing writes must not add latency to responses, but data loss must be visible | Synchronous writes (latency) or unbounded buffers (OOM) |
+| D-37 | No distributed locks in Redis | Correct distributed locking is subtle; every place tempted to use one has a lock-free design | Redlock-style locking |
+| D-38 | Every Redis key has a TTL, produced only by `keys.go` constructors | Prevents both key leaks and prefix sprawl | Ad-hoc key strings |
+
+### 2.5 Security
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-40 | HMAC-SHA256 + pepper for key digests, not bcrypt/argon2 | Keys are 256-bit random values, so brute force is already infeasible; per-request adaptive hashing would add latency to every call | argon2id (correct for human passwords, wrong here) — see ADR-0006 |
+| D-41 | A dummy HMAC is computed on unknown-key paths | Removes the timing oracle distinguishing "unknown key" from "wrong secret" | Early return |
+| D-42 | SSRF protection checks the **resolved IP at dial time**, and refuses redirects | Pre-flight hostname checks leave DNS rebinding open; redirects are the classic hop to a metadata endpoint | URL string validation |
+| D-43 | Prompt and completion content is never logged or placed in spans; no unsafe flag makes it default | Privacy is a design property, not a configuration option | Debug-level content logging |
+| D-44 | `audit_logs` is append-only and exempt from retention deletion | An audit trail that can be trimmed is not an audit trail | Uniform retention |
+| D-45 | Production configuration validation **refuses to start** on unsafe values | A warning in a log nobody reads is not a control | Warn and continue |
+
+### 2.6 Observability
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-50 | Metrics and `pprof` bind to an internal listener (`:9464`) only | Operational surface is not public surface | Same port with path-based restriction |
+| D-51 | One canonical `info` log line per request, with a frozen field set | Makes log-based diagnosis and aggregation reliable | Multiple ad-hoc lines per request |
+| D-52 | `api_key_id` is a **log field and database column, never a metric label** | Unbounded cardinality would kill Prometheus | Per-key metrics |
+| D-53 | Liveness (`/health`) checks nothing but the process | A dependency-checking liveness probe converts a partial outage into a total one by restarting healthy instances | Deep health checks |
+| D-54 | `requests.cost_usd` (client-attributable) and `SUM(request_usage.cost_usd)` (all attempts) are both kept and expected to differ | The difference *is* retry/fallback waste, which is worth measuring | A single cost figure |
+
+## 3. Decisions deliberately deferred
+
+| Question | Deferred until | Why not now |
+|----------|---------------|-------------|
+| Admin API authentication model (Q4) | IR-120, before Phase 11 | Depends on how the dashboard is deployed; deciding now would be guessing |
+| Latency-aware routing algorithm | Phase 15 (IR-160) | Requires real latency distributions from Phases 10 and 12 |
+| Multi-tenancy beyond per-key isolation | A concrete requirement | Speculative structure is harder to remove than to add |
+| Kubernetes as the deployment target | Phase 15 | Compose is sufficient through Phase 14; the container is the contract either way |
+| Provider-side prompt caching passthrough | After Phase 9 | Provider semantics differ; needs measurement before a shared abstraction |
+
+Deferral is a decision and is recorded as one. What is **not** acceptable is an undecided question
+that quietly gets answered by whoever writes the code first.
+
+## 4. Adding a decision
+
+1. Is it hard to reverse, or does it constrain multiple phases? → **Write an ADR**
+   ([adr/README.md](adr/README.md)) and add a row to §1.
+2. Is it binding but narrow? → Add a row to the right table in §2, with the reason **and** the
+   alternative rejected. A decision without a stated alternative is usually not a decision.
+3. Does it change an existing decision? → Supersede it. Never edit an `Accepted` record.
+4. Does it resolve an open question in [PROJECT_SPEC.md](PROJECT_SPEC.md)? → Update that question to
+   point at the record.

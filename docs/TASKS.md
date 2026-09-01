@@ -1,0 +1,215 @@
+# Tasks
+
+Status: **Authoritative — this file is the single source of truth for task status.**
+Last updated: 2026-09-01
+Scope of each task: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · Phase context:
+[ROADMAP.md](ROADMAP.md) · Completion bar: [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md)
+
+**Read this file before starting any work.** If a task is not listed here, it is not approved
+work. If a task's status here says `DONE`, it is finished — do not rebuild it.
+
+## Status values
+
+| Status | Meaning |
+|--------|---------|
+| `PLANNED` | Approved, not started. Dependencies may or may not be satisfied. |
+| `IN_PROGRESS` | Being worked on right now. **At most a few at a time**; one per developer. |
+| `BLOCKED` | Cannot proceed. The blocker is named in the Verification column. |
+| `DONE` | Implemented, tested, verified by execution, documented. Never revisited without a new task ID. |
+| `DEFERRED` | Deliberately postponed. The reason and the revisit condition are recorded. |
+| `WITHDRAWN` | Cancelled. The ID is retired, never reused. |
+
+## Rules
+
+1. Set a task to `IN_PROGRESS` **before** writing code, and back to `PLANNED` if you stop.
+2. A task may only become `DONE` when every item in the Definition of Done is satisfied. Partial
+   completion is `IN_PROGRESS`, never `DONE`.
+3. Never start a task whose dependencies are not `DONE`. If you believe a dependency is
+   unnecessary, change [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) first and say why.
+4. The Verification column records **how completion was proven** — the command run and its
+   outcome, not an intention. `DONE` with an empty Verification cell is invalid.
+5. Discovering new work means adding a new row with a new ID. It does not mean widening the row
+   you are working on.
+6. Deleting a row is forbidden. Use `WITHDRAWN` with the reason.
+
+---
+
+## Phase 0 — Documentation / Architecture
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-001 | 0 | Provision the development toolchain (Go ≥1.23, Docker+Compose, make) | DONE | — | Installed via `winget --source winget`. Acceptance commands: `go version` → `go1.27.0 windows/amd64`; `docker compose version` → `v5.4.0`; `make --version` → `GNU Make 4.4.1`. Confirmed `git 2.55.0.windows.3`, `node v24.18.0` (≥20), `npm 11.16.0`. Engine verified by execution, not version strings: `docker version` → client/server `29.7.2`, API 1.55, server `linux/amd64`; `docker run --rm hello-world` pulled from the registry and ran; `docker compose up --exit-code-from probe` started an `alpine:3` service, captured its stdout, and removed its network, rc=0; `wsl --list --verbose` → `docker-desktop` Running v2. Go verified end to end: compiles, runs, `go vet` clean, `proxy.golang.org`+`sum.golang.org` reachable over TLS. Versions recorded in `deployment/local.md §1`; KI-001 closed. `psql`/`redis-cli`/k6 not installed — optional (container-shipped clients; k6 is Phase 12) |
+| IR-002 | 0 | Initialize the repository (git, ignore/attributes, LICENSE, templates) | IN_PROGRESS | IR-001 | `git status` clean after first commit; `git check-ignore -v .env` matches |
+| IR-003 | 0 | Author the engineering documentation baseline | DONE | — | 45 documents present (`docs/**` + `AGENTS.md`, `CLAUDE.md`, `README.md`); every file in `README.md#documentation` exists and is non-placeholder; all internal links resolve (checked by script, 2026-09-01 — automated check is IR-004, see KI-005) |
+| IR-004 | 0 | Documentation consistency tooling (`make docs-check`) | PLANNED | IR-001, IR-003 | `make docs-check` passes; a deliberately broken link fails it |
+| IR-005 | 0 | Decide the first two provider adapters (Q1) → ADR-0009 | BLOCKED | IR-003 | **Blocked: requires the provider choice and test credentials from the project owner.** ADR-0009 status `Accepted` |
+| IR-006 | 0 | Decide configuration authority: file vs. database (Q2) → ADR-0010 | PLANNED | IR-003 | ADR-0010 accepted; Phase 3 and 7 scopes updated to match |
+| IR-007 | 0 | Decide the token estimation approach (Q3) → ADR-0011 | PLANNED | IR-003 | ADR-0011 accepted with a stated error bound and the labeling rule |
+| IR-008 | 0 | Confirm retention and partitioning defaults (Q5) | PLANNED | IR-003 | Values confirmed in `database/schema.md`; Q5 marked resolved |
+| IR-009 | 0 | Establish repository conventions (branches, commits, PR checklist) | PLANNED | IR-002, IR-003 | PR template contains the Definition-of-Done items |
+
+## Phase 1 — Basic Gateway
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-010 | 1 | Bootstrap the Go module, layout, Makefile, lint config | PLANNED | IR-001, IR-002 | `make build lint` green on a clean clone; an illegal import fails `depguard` |
+| IR-011 | 1 | Configuration loader with fail-fast validation and `Secret` type | PLANNED | IR-010 | L-01, L-02, L-03; a `Secret` redacts under `%v`, `%s`, `slog`, `json.Marshal` |
+| IR-012 | 1 | Structured logging with redaction and the canonical request line | PLANNED | IR-011 | K-05, K-06, K-07; exactly one `info` line per request |
+| IR-013 | 1 | HTTP server, public + internal listeners, graceful shutdown | PLANNED | IR-011, IR-012 | L-05, L-06, K-08; `/metrics` absent from `:8080` |
+| IR-014 | 1 | Request ID and panic recovery middleware | PLANNED | IR-013 | A-13 + panic-injection test; counter increments, process survives |
+| IR-015 | 1 | Canonical error type and single envelope renderer | PLANNED | IR-012 | A-24, N-11; golden files for every documented code |
+| IR-016 | 1 | OpenAI chat-completions types and strict validation | PLANNED | IR-015 | A-02–A-06, A-08, A-09; decoder fuzz target survives 1M execs |
+| IR-017 | 1 | `POST /v1/chat/completions` skeleton returning honest `503` | PLANNED | IR-016 | A-01, A-07, A-10, A-11, A-14, N-02; **no fabricated completion possible** |
+| IR-018 | 1 | `/health` (liveness) and `/ready` (readiness) | PLANNED | IR-013 | A-17, A-18; `/health` touches no dependency |
+| IR-019 | 1 | Static registry behind the Phase 3 interface + `/v1/models` | PLANNED | IR-016 | A-15, A-16 |
+| IR-020 | 1 | Request limits, timeouts, security headers, CORS | PLANNED | IR-014, IR-015 | A-07, A-10, A-11, A-12; oversized body rejected without full read |
+| IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | PLANNED | IR-010, IR-004 | CI green on clean clone; injected lint error / failing test / fake secret each fail |
+| IR-022 | 1 | Test-only fake provider and in-process integration harness | PLANNED | IR-017, IR-018, IR-019 | `make test` runs integration with no network; fake provider refused in production config |
+
+## Phase 2 — Provider Abstraction
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-030 | 2 | Provider interfaces, normalized types, 16 error kinds | PLANNED | IR-016 | Interface assertions; `Kind` exhaustiveness; no upward imports (lint) |
+| IR-031 | 2 | Error classification and `Kind` → client code mapping | PLANNED | IR-030, IR-015 | C-03, C-04, E-01 full matrix |
+| IR-032 | 2 | Outbound HTTP client factory with SSRF controls | PLANNED | IR-011, IR-030 | C-08, N-07; private-IP dial refused; redirects refused |
+| IR-033 | 2 | Shared provider contract test suite | PLANNED | IR-030, IR-031, IR-032 | A deliberately broken adapter fails the suite |
+| IR-034 | 2 | Adapter A | PLANNED | IR-033, IR-005 | Contract suite green + one recorded live call |
+| IR-035 | 2 | Adapter B + generic `openai_compatible` adapter | PLANNED | IR-033, IR-005 | Both suites green; no provider conditionals outside `internal/provider/*` |
+| IR-036 | 2 | Provider construction from config, credential refs, URL allow-list | PLANNED | IR-034, IR-035, IR-011 | L-04; disallowed `base_url` fails startup; no credential in any output |
+| IR-037 | 2 | Wire the single-provider request path (replaces the `503`) | PLANNED | IR-036, IR-017 | A-19, A-20, A-25; a real completion recorded end to end |
+| IR-038 | 2 | Provider metrics and attempt spans | PLANNED | IR-037 | K-01 (provider subset), K-02, K-03; no content in any attribute |
+| IR-039 | 2 | SDK compatibility CI job (Python + Node) | PLANNED | IR-037, IR-022 | A-22, A-23; both official SDKs work unmodified |
+
+## Phase 3 — Model Registry + Aliases
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-040 | 3 | Registry configuration schema (models, aliases, routes, prices) | PLANNED | IR-036, IR-006 | D-02, D-03; one fixture per validation failure |
+| IR-041 | 3 | Immutable snapshot with atomic swap and `SIGHUP` reload | PLANNED | IR-040, IR-019 | D-14, D-15, L-08; no torn reads under `-race`; failed reload keeps previous |
+| IR-042 | 3 | Model and alias resolution | PLANNED | IR-041 | D-01, D-02, A-16; alias remap + `SIGHUP` changes upstream with no restart |
+| IR-043 | 3 | Capability declaration and satisfaction checks | PLANNED | IR-042 | D-07; incapable model rejected before any provider call |
+| IR-044 | 3 | `/v1/models` from the registry; **delete** the static implementation | PLANNED | IR-042, IR-019 | A-15, A-16; `internal/registry/static.go` no longer exists |
+| IR-045 | 3 | Registry startup validation and diagnostics | PLANNED | IR-041 | D-02, D-03 + no-enabled-route case; each failure names its config path |
+
+## Phase 4 — Routing
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-050 | 4 | Candidate assembly and ordered filter chain with drop reasons | PLANNED | IR-043 | D-07, D-11, D-12; empty candidate set yields `503`, never `500` |
+| IR-051 | 4 | `priority` strategy | PLANNED | IR-050 | D-04; attempt order fully deterministic |
+| IR-052 | 4 | `round_robin` strategy (per-instance, documented limitation) | PLANNED | IR-050 | D-05 (unit half); even within tolerance |
+| IR-053 | 4 | `weighted` strategy with injected random source | PLANNED | IR-050 | D-06; 10 000 draws within tolerance; weight 0 never selected |
+| IR-054 | 4 | Routing decision record, logs, and metrics | PLANNED | IR-050–IR-053 | D-12, K-01 (routing subset); decision reconstructible from logs alone |
+| IR-055 | 4 | Integrate the router into the request path (first candidate only) | PLANNED | IR-054, IR-037 | D-13, A-20; router provably invoked exactly once per request |
+
+## Phase 5 — Reliability
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-060 | 5 | Timeout hierarchy and deadline propagation | PLANNED | IR-055 | E-07; client-visible latency never exceeds the request deadline |
+| IR-061 | 5 | Retry executor: bounded attempts, full jitter, retry budget | PLANNED | IR-060, IR-031 | E-02–E-06; delays in range and non-constant; terminal kinds never retried |
+| IR-062 | 5 | Circuit breaker (per provider) | PLANNED | IR-061 | E-08–E-12, D-10; full transition table under an injected clock |
+| IR-063 | 5 | Health checker and health filter | PLANNED | IR-062, IR-030 | E-16, D-09, C-12; unhealthy provider dropped with reason `unhealthy` |
+| IR-064 | 5 | Fallback across candidates | PLANNED | IR-061, IR-055 | E-13; provider A at 100% failure yields 0% client errors while B is healthy |
+| IR-065 | 5 | Commit-point guard (no retry after first flushed byte) | PLANNED | IR-064 | N-04; post-flush failure produces no further attempt |
+| IR-066 | 5 | Per-provider concurrency limiting | PLANNED | IR-064 | E-17; cap never exceeded under concurrent load |
+| IR-067 | 5 | Reliability metrics and attempt-summary logging | PLANNED | IR-060–IR-066 | K-01 (reliability subset); a fallback chain visible in one log line |
+
+## Phase 6 — Authentication + Rate Limiting
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-070 | 6 | API key format, generation, HMAC-SHA256 verification, dummy-HMAC path | PLANNED | IR-011 | B-02, B-06, L-03; unknown-key vs. wrong-secret timing indistinguishable |
+| IR-071 | 6 | `KeyStore` interface + file/in-memory implementation | PLANNED | IR-070 | B-05; file store refused in production config |
+| IR-072 | 6 | Authentication middleware with uniform `401` | PLANNED | IR-071, IR-015 | B-01–B-08, N-03, N-10; every non-public route enumerated from the route table |
+| IR-073 | 6 | Scopes, roles, and per-key model allow-list | PLANNED | IR-072, IR-044 | B-09, B-10, B-12; full scope × endpoint matrix |
+| IR-074 | 6 | Token-bucket rate limiter (in-process) behind the `Limiter` interface | PLANNED | IR-072 | F-01, F-02, F-08 (estimate half); exact refill math across time steps |
+| IR-075 | 6 | Rate-limit middleware, headers, and `429` semantics | PLANNED | IR-074 | F-03, F-09; headers consistent with enforcement; no bypass vector |
+| IR-076 | 6 | Auth and rate-limit observability | PLANNED | IR-072, IR-075 | K-01 (auth subset), K-02, K-06; key plaintext absent from every surface |
+
+## Phase 7 — PostgreSQL + Redis
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-080 | 7 | Migration tooling, initial schema, roles, monthly partitions | PLANNED | IR-076 | G-01–G-05, G-09; `make migrate-up` yields exactly the documented schema |
+| IR-081 | 7 | `pgx` pool, query conventions, instrumentation | PLANNED | IR-080 | G-08, G-10, K-01 (postgres subset); no concatenated SQL |
+| IR-082 | 7 | Repositories (hand-written SQL, no ORM) | PLANNED | IR-081 | G-04 + per-repository integration tests; no secret material in any table |
+| IR-083 | 7 | Postgres-backed key store with a short-TTL cache | PLANNED | IR-082, IR-071 | B-13, B-14; revocation ≤ 30 s; **a Postgres outage never yields a wrongful `401`** |
+| IR-084 | 7 | Registry from the database per ADR-0010 | PLANNED | IR-082, IR-041, IR-006 | D-14, D-15 (store-backed), G-04; precedence matches the ADR |
+| IR-085 | 7 | Redis client, key constructors, TTL discipline | PLANNED | IR-081 | N-09 + prefix allow-list test; every key has a TTL |
+| IR-086 | 7 | Distributed rate limiting (Lua token bucket, fail-open) | PLANNED | IR-085, IR-074 | F-04–F-07; 200 goroutines admit exactly `capacity`; two instances share one budget ±1 |
+| IR-087 | 7 | Shared breaker, health, and round-robin state | PLANNED | IR-085, IR-062, IR-063, IR-052 | E-15, D-05 (store-backed); remote CLOSED never overrides local OPEN |
+| IR-088 | 7 | Dependency degradation matrix and real `/ready` | PLANNED | IR-083–IR-087 | A-18, F-06 + Redis/Postgres rows of `TESTING_STRATEGY §6`; Redis stopped ⇒ requests still succeed |
+
+## Phase 8 — Usage + Cost Tracking
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-090 | 8 | Usage extraction and `usage_source` normalization | PLANNED | IR-088 | H-05, C-01; estimated usage never labeled as reported |
+| IR-091 | 8 | Cost calculation from per-attempt price snapshots | PLANNED | IR-090 | H-03, H-04, G-06; hand-computed total matches exactly; history immutable |
+| IR-092 | 8 | Token estimator per ADR-0011 | PLANNED | IR-090, IR-007 | Bound tests + H-05 on a fixture corpus |
+| IR-093 | 8 | Asynchronous usage writer (bounded buffer, batched, idempotent) | PLANNED | IR-091, IR-082 | H-01, H-02, H-07–H-10; N requests ⇒ exactly N rows; zero added latency |
+| IR-094 | 8 | Spend caps with `402 quota_exceeded` | PLANNED | IR-093, IR-086 | F-10; correct (slower) with Redis down |
+| IR-095 | 8 | Usage aggregation queries and `GET /admin/v1/usage` | PLANNED | IR-093, IR-073 | G-07, B-11; every aggregate uses an index; ownership enforced |
+| IR-096 | 8 | Cost and usage observability | PLANNED | IR-093 | K-01 (usage subset); the two cost totals are both visible and explained |
+
+## Phase 9 — Streaming + Caching + `/v1/responses`
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-100 | 9 | SSE streaming for `/v1/chat/completions` | PLANNED | IR-096, IR-030 | J-01–J-03, C-02, C-09, E-14, N-04; flat memory on a 100k-token stream (measured) |
+| IR-101 | 9 | Stream lifecycle: cancellation, idle timeout, terminal events | PLANNED | IR-100 | J-04–J-08, H-11; no goroutine or connection leak after N streams |
+| IR-102 | 9 | Response cache (exact-match, per-key scoped) | PLANNED | IR-101, IR-085 | I-01–I-10, H-06, N-05; cross-key isolation proven; Redis down ⇒ all misses |
+| IR-103 | 9 | `POST /v1/responses` (stateless subset) | PLANNED | IR-100 | A-21; every unsupported field returns the documented error |
+| IR-104 | 9 | Streaming and cache observability | PLANNED | IR-100–IR-102 | K-01 (streaming/cache subsets); TTFB measurable per provider |
+
+## Phase 10 — Observability
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-110 | 10 | Complete the metric catalogue and cardinality guard | PLANNED | IR-104 | K-01, K-02 in both directions; no label accepts unbounded input |
+| IR-111 | 10 | OpenTelemetry tracing with an attribute allow-list | PLANNED | IR-110 | K-03, K-04; `request_id` ↔ trace navigable; no content in spans |
+| IR-112 | 10 | Freeze the log schema; extend the redaction canary suite | PLANNED | IR-111 | K-05–K-07, N-01; canary absent from logs, labels, spans, bodies |
+| IR-113 | 10 | Prometheus rules and Grafana dashboards as code | PLANNED | IR-110 | Every alert fires against a synthetic scenario and names a runbook section |
+| IR-114 | 10 | Observability compose profile end to end | PLANNED | IR-113 | Clean clone ⇒ dashboards populated and a trace visible. **Completes the 1.0 MVP** |
+
+## Phases 11–15 — decomposition first
+
+| ID | Phase | Task | Status | Dependencies | Verification |
+|----|-------|------|--------|--------------|--------------|
+| IR-120 | 11 | Decompose Phase 11 (Dashboard) into granular tasks; resolve Q4 via ADR | PLANNED | IR-114 | New rows IR-121+ exist in the plan and here, each with tests and acceptance |
+| IR-130 | 12 | Decompose Phase 12 (Load Testing) into granular tasks | PLANNED | IR-114 | New rows IR-131+ cover LS-1…LS-15 |
+| IR-140 | 13 | Decompose Phase 13 (Security Hardening) after a threat-model re-review | PLANNED | IR-114 | New rows IR-141+ cover every S-requirement with an automated test |
+| IR-150 | 14 | Decompose Phase 14 (Production Deployment) into granular tasks | PLANNED | IR-130, IR-140 | New rows IR-151+ include backup/restore and rollback exercises |
+| IR-160 | 15 | Decompose Phase 15 (Advanced Routing) using real latency and cost data | PLANNED | IR-130 | New rows IR-161+; adaptive/ML, semantic routing, hedging remain out of scope |
+
+---
+
+## Currently actionable
+
+Tasks whose dependencies are satisfied, in the order they should be taken:
+
+1. **IR-002** — initialize the repository so the documentation set is under version control.
+2. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
+   now prevents rework in Phases 3, 7, and 8.
+3. **IR-009** — repository conventions.
+4. **IR-004** — documentation consistency tooling, once `make` has a Makefile to run (IR-010).
+
+**IR-001 is `DONE`** — the toolchain is installed and verified, so from here on every acceptance
+criterion is checkable by execution.
+
+**IR-005** is blocked on a decision only the project owner can make (which providers, and which
+credentials are available for contract testing). It blocks IR-034 and IR-035, but not IR-030–IR-033
+— the abstraction and its contract suite are deliberately built before any concrete adapter.
+
+## Deferred and out of scope
+
+| Item | Status | Reason / revisit condition |
+|------|--------|----------------------------|
+| Adaptive and ML-based routing | DEFERRED | Requires production traffic data. Revisit after Phase 15 ships `latency_aware`. |
+| Semantic / similarity caching | DEFERRED | Correctness risk without an embedding evaluation. Revisit after Phase 12 quantifies cache value. |
+| Request hedging | DEFERRED | Doubles cost; needs the latency data from Phase 12 to justify. |
+| Multi-region active/active | DEFERRED | Out of 1.0 scope. Revisit only against a concrete requirement. |
+| Fine-tuning, embeddings, audio, image endpoints | DEFERRED | Not in the 1.0 API surface ([PROJECT_SPEC.md](PROJECT_SPEC.md) N-series). |
+| Prompt/completion capture in traces or logs | **Out of scope by design** | A privacy decision, not a missing feature. See [SECURITY_MODEL.md](SECURITY_MODEL.md). |

@@ -1,0 +1,107 @@
+# Changelog
+
+All notable changes to InferRoute are recorded here.
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) ·
+Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+
+Rules for this file:
+
+- An entry is added in the **same pull request** as the change, not reconstructed at release time.
+- Entries describe **behavior a user or operator can observe**, not internal refactoring, and are
+  written for someone who did not read the diff.
+- Every entry references its task ID.
+- **Known limitations are part of a release**, not an afterthought. A release note that omits them
+  is dishonest.
+- Nothing is listed as Added until it is `DONE` in [TASKS.md](TASKS.md) — implemented, tested, and
+  verified. Documentation describing planned work belongs to [ROADMAP.md](ROADMAP.md).
+
+Versioning plan: `v0.<phase>.<patch>` while phases are landing; `v1.0.0` when Phases 0–10 are
+complete and the production deployment has been validated per
+[deployment/production.md](deployment/production.md).
+
+---
+
+## [Unreleased]
+
+### Added
+
+- Engineering documentation baseline (IR-003): project specification, roadmap, architecture set
+  (system, request lifecycle, provider system, routing system, failure handling, caching), API
+  contract (endpoints, OpenAI compatibility, errors), database schema, Redis usage design, security
+  model and threat model, testing strategy with a test matrix and load-testing plan, observability
+  contract, deployment guides for local and production, operations runbook and troubleshooting
+  guide, implementation plan, task list, workflow, coding standards, definition of done, decision
+  index, and known issues.
+- Eight Architecture Decision Records covering language choice, the OpenAI-compatible contract, the
+  provider abstraction, the storage split, the routing pipeline, API key storage, the observability
+  stack, and the repository layout (IR-003).
+- Agent operating instructions (`AGENTS.md`, `CLAUDE.md`) defining the mandatory
+  read-understand-plan-implement-test-verify-document-update loop, the duplication-prevention
+  search requirement, and the anti-loop rule (IR-003).
+- Verified development toolchain (IR-001): Go 1.27.0, Docker Engine 29.7.2 with Compose v5.4.0,
+  GNU Make 4.4.1, alongside Node 24.18.0 and git 2.55.0. Each was confirmed by running it — a Go
+  program compiled and executed, a container pulled and run, a Compose service started and torn
+  down — not by an installer's exit code. Verified versions and the commands used are in
+  [deployment/local.md §1](deployment/local.md); `local.md §11` gains a Windows troubleshooting
+  entry for Docker Desktop failing to start on orphaned AF_UNIX socket files.
+
+### Known limitations at this point
+
+- **No application code exists.** This is Phase 0; the repository contains documentation only, by
+  design. The toolchain can now build and run code (IR-001), but there is no code here to build.
+- `psql`, `redis-cli`, and k6 are not installed. They are optional — the Postgres and Redis
+  containers ship their own clients, and k6 is not needed before Phase 12.
+- The repository is not yet under version control (KI-002, IR-002).
+- Three decisions remain open and block Phases 2, 3/7, and 8: initial provider adapters,
+  configuration authority, and token estimation (KI-003).
+- No operational procedure, metric name, query, or performance target in these documents has been
+  validated against a running system (KI-006). They are designs.
+
+See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for the full list, including the deliberate trade-offs in
+§2 that will remain true after 1.0.
+
+---
+
+## Entry template
+
+```markdown
+## [v0.X.Y] — YYYY-MM-DD
+
+### Added
+- <capability a client or operator can now use> (IR-0NN)
+
+### Changed
+- <observable behavior that is now different, and what a user must do about it> (IR-0NN)
+
+### Deprecated
+- <what still works but will be removed, and the replacement> (IR-0NN)
+
+### Removed
+- <what no longer exists, and the migration path> (IR-0NN)
+
+### Fixed
+- <the symptom that no longer occurs, not the code that changed> (IR-0NN)
+
+### Security
+- <the exposure that is now closed, at the detail level appropriate to disclose> (IR-0NN)
+
+### Known limitations
+- <what does not work in this release, with the tracking ID>
+```
+
+## Compatibility policy
+
+- **The OpenAI-compatible surface is a contract.** Within a major version, a field is never renamed
+  or removed, and a documented error code never changes its HTTP status. Additive changes only.
+- Any deviation from OpenAI's behavior is documented in
+  [api/openai-compatibility.md](api/openai-compatibility.md) at the time it is introduced, and
+  appears in the `Changed` section here.
+- **Configuration and environment variables** are additive within a major version. A renamed
+  variable keeps its old name working for one minor release, logs a deprecation warning, and appears
+  under `Deprecated`.
+- **Database migrations are forward-only** and follow expand/contract, so a rollback of the
+  application binary never requires a schema rollback. Any release that breaks this rule says so
+  explicitly under `Changed` with the required procedure.
+- **Metric and log-field removals are breaking for operators.** A removed or renamed metric appears
+  under `Changed` or `Removed`, never silently, because dashboards and alerts depend on it.

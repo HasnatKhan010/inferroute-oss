@@ -1,0 +1,318 @@
+# Local Development Setup
+
+Status: **Authoritative** (target state; the stack lands incrementally across Phases 0–10)
+Last updated: 2026-09-01
+Production: [production.md](production.md) · Runbook: [../operations/runbook.md](../operations/runbook.md)
+
+Goal: **clone → `make dev` → a working gateway**, with no manual database setup and no real
+provider credentials required.
+
+---
+
+## 1. Prerequisites
+
+| Tool | Version | Required for | Verify |
+|------|---------|--------------|--------|
+| Go | ≥ 1.23 | Everything | `go version` |
+| Docker + Compose v2 | recent | Postgres, Redis, observability stack | `docker compose version` |
+| Make | any | Task entry points | `make --version` |
+| Node.js | ≥ 20 | Dashboard (Phase 11+) | `node --version` |
+| `psql` | ≥ 15 | Manual inspection (optional) | `psql --version` |
+| `redis-cli` | any | Manual inspection (optional) | `redis-cli --version` |
+| k6 | ≥ 0.50 | Load testing (Phase 12+) | `k6 version` |
+
+### Versions verified on the reference machine
+
+Installed and verified by IR-001 on 2026-09-01 (Windows 11 Pro 26200, Git Bash):
+
+| Tool | Verified version | Command |
+|------|------------------|---------|
+| Go | `go1.27.0 windows/amd64` | `go version` |
+| Docker Engine | `29.7.2` (client and server, API 1.55, server `linux/amd64`) | `docker version` |
+| Docker Compose | `v5.4.0` | `docker compose version` |
+| Make | `GNU Make 4.4.1` | `make --version` |
+| Node.js | `v24.18.0` (npm `11.16.0`) | `node --version` |
+| git | `2.55.0.windows.3` | `git --version` |
+
+`psql`, `redis-cli`, and k6 are **not** installed. They are optional: `psql` and `redis-cli`
+are for manual inspection only (§7, §8) — the containers ship their own clients, reachable
+with `docker compose exec postgres psql` and `docker compose exec redis redis-cli`. k6 is not
+needed before Phase 12.
+
+On Windows, use Git Bash or WSL2. The Makefile targets assume a POSIX shell; Docker Desktop
+with the WSL2 backend is the tested configuration (`wsl --list --verbose` shows the
+`docker-desktop` distribution in state `Running`, version 2).
+
+> **After installing, open a new shell.** The installers append to the persisted user `PATH`,
+> which an already-open shell does not inherit. `go`, `docker`, and `make` resolve in a new
+> shell; in an existing one they appear absent even though the install succeeded.
+
+## 2. First run
+
+```bash
+git clone <repo-url> InferRoute && cd InferRoute
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+make dev
+```
+
+`make dev` will:
+1. Start Postgres and Redis via Compose and wait for their health checks.
+2. Apply migrations (`cmd/migrate up`).
+3. Seed a development user and API key, printing the key **once**.
+4. Start the gateway with `INFERROUTE_ENV=development` on `:8080` (internal listener `:9464`).
+
+Verify:
+
+```bash
+curl -s localhost:8080/health
+```
+
+```bash
+curl -s localhost:8080/v1/models -H "Authorization: Bearer $INFERROUTE_DEV_KEY" | jq
+```
+
+Until Phase 2 lands, `POST /v1/chat/completions` deliberately answers
+`503 no_provider_available` — that is the honest Phase 1 behavior, not a bug.
+
+## 3. Compose services and ports
+
+Fixed across all documents ([../architecture/system.md](../architecture/system.md)); changing
+one means changing it everywhere.
+
+| Service | Port | Purpose | Phase |
+|---------|------|---------|-------|
+| `gateway` | 8080 | Public API | 1 |
+| `gateway` (internal) | 9464 | `/metrics`, `pprof` (opt-in) | 1 |
+| `postgres` | 5432 | System of record | 7 |
+| `redis` | 6379 | Ephemeral shared state | 7 |
+| `prometheus` | 9090 | Metrics | 10 |
+| `grafana` | 3001 | Dashboards (3000 is taken by the web app) | 10 |
+| `otel-collector` | 4317 | OTLP/gRPC ingest | 10 |
+| `jaeger` | 16686 | Trace UI (dev only) | 10 |
+| `web` | 3000 | Dashboard | 11 |
+| `upstream-stub` | 8090 | Fake provider for tests and load runs | 12 |
+
+Compose profiles keep the default footprint small:
+
+```bash
+docker compose up -d                        # postgres + redis only
+```
+
+```bash
+docker compose --profile observability up -d  # + prometheus, grafana, collector, jaeger
+```
+
+```bash
+docker compose --profile full up -d           # everything incl. web and the stub
+```
+
+## 4. Configuration
+
+Precedence: **defaults → config file → environment → flags** (later wins). Secrets come only
+from the environment or `*_FILE`, never from the config file.
+
+`.env` for local work (git-ignored; `.env.example` is committed with placeholders only):
+
+```bash
+INFERROUTE_ENV=development
+INFERROUTE_LOG_LEVEL=debug
+INFERROUTE_LOG_FORMAT=text                 # human-readable locally; json in production
+
+INFERROUTE_POSTGRES_DSN=postgres://inferroute:inferroute@localhost:5432/inferroute?sslmode=disable
+INFERROUTE_REDIS_URL=redis://localhost:6379/0
+
+INFERROUTE_API_KEY_PEPPER=dev-only-pepper-change-me-0123456789abcdef
+INFERROUTE_IP_PEPPER=dev-only-ip-pepper-0123456789abcdef
+
+INFERROUTE_CONFIG_FILE=./config/inferroute.dev.yaml
+INFERROUTE_PROVIDER_URL_ALLOWLIST=localhost,127.0.0.1
+INFERROUTE_ALLOW_INSECURE_PROVIDER_URLS=true   # needed for the local stub over http
+
+# Provider credentials, referenced by credential_ref in the config file:
+# PROVIDER_A_API_KEY=sk-...
+# PROVIDER_B_API_KEY=...
+```
+
+The dev pepper is fine locally and **fatal in production** — production config validation
+rejects any pepper containing `dev-only`.
+
+## 5. Developing without provider credentials
+
+Most work needs no real provider. Two options:
+
+**Fake provider (in-process, tests).** `internal/provider/fake` is registered only under the
+`test` build tag or when `INFERROUTE_ENABLE_FAKE_PROVIDER=true` **and**
+`INFERROUTE_ENV != production`. It is scriptable: latency, errors by kind, streaming, malformed
+responses.
+
+**Upstream stub (out-of-process, load and manual).** `test/load/upstream` speaks the
+OpenAI-compatible wire format on `:8090`. Point a provider at it:
+
+```yaml
+providers:
+  - name: stub
+    type: openai_compatible
+    base_url: http://localhost:8090/v1
+    credential_ref: STUB_API_KEY
+    enabled: true
+```
+
+Neither is ever enabled in a production build. A mock must never masquerade as production
+functionality — the environment guard exists to make that structurally impossible.
+
+## 6. Common commands
+
+```bash
+make dev              # full local stack + gateway with live reload
+```
+
+```bash
+make run              # gateway only, against already-running dependencies
+```
+
+```bash
+make build            # build ./cmd/... into ./bin
+```
+
+```bash
+make test             # unit tests, -race, -short
+```
+
+```bash
+make test-integration # brings up Postgres + Redis, runs -tags=integration
+```
+
+```bash
+make lint             # golangci-lint, gofumpt check, go vet
+```
+
+```bash
+make migrate-up       # apply migrations
+```
+
+```bash
+make migrate-status   # show applied and pending migrations
+```
+
+```bash
+make seed             # dev user, key, provider, model, routes
+```
+
+```bash
+make db-reset         # drop, recreate, migrate, seed (destructive, local only)
+```
+
+```bash
+make docs-check       # link check + verify docs/TASKS.md ID uniqueness
+```
+
+## 7. Database work
+
+```bash
+psql "$INFERROUTE_POSTGRES_DSN"
+```
+
+Useful during development:
+
+```sql
+SELECT id, status, model, provider, attempts, duration_ms, cost_usd
+FROM requests ORDER BY created_at DESC LIMIT 20;
+```
+
+```sql
+SELECT provider, state, consecutive_failures, checked_at FROM provider_health;
+```
+
+Migrations are forward-only, one purpose per file, named
+`NNNN_snake_case_description.up.sql` (with a `.down.sql` for local convenience only — down
+migrations are never run in production; see
+[../database/schema.md](../database/schema.md) §Migration policy).
+
+```bash
+make migrate-new name=add_provider_region
+```
+
+## 8. Redis inspection
+
+```bash
+redis-cli -n 0 --scan --pattern 'ir:*' | head -50
+```
+
+```bash
+redis-cli -n 0 ttl 'ir:rl:v1:rpm:<key_id>:<window>'
+```
+
+Every key must have a TTL. A key with `ttl == -1` is a bug (test F/N-09 exists to catch it in
+CI, but seeing it locally is the faster feedback).
+
+Never run `FLUSHALL` against a shared Redis; `make db-reset` handles local cleanup with the
+correct namespace.
+
+## 9. Observability locally
+
+```bash
+docker compose --profile observability up -d
+```
+
+| What | Where |
+|------|-------|
+| Metrics | http://localhost:9464/metrics |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3001 (admin/admin, dev only) |
+| Traces | http://localhost:16686 |
+
+Set `INFERROUTE_OTEL_ENDPOINT=localhost:4317` to emit traces; leave it unset and tracing is a
+no-op. Locally, sampling is 100%.
+
+`pprof` is opt-in on the internal listener:
+
+```bash
+INFERROUTE_ENABLE_PPROF=true make run
+```
+
+```bash
+go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
+```
+
+## 10. Editor and tooling
+
+- `gofumpt` on save; `golangci-lint` configured in `.golangci.yml` and identical in CI, so
+  "works locally, fails in CI" cannot happen from lint drift.
+- `depguard` rules encode the dependency direction from
+  [../ARCHITECTURE.md](../ARCHITECTURE.md) §3 — an import that violates layering fails lint
+  rather than surviving to review.
+- Pre-commit (optional, recommended): `gofumpt`, `go vet`, `gitleaks`, and the docs link check.
+
+## 11. Troubleshooting local setup
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `dial tcp 127.0.0.1:5432: connect: connection refused` | Postgres not up yet | `docker compose ps`; wait for `healthy`; `make dev` waits automatically |
+| `pepper must be at least 32 bytes` at startup | `.env` not copied or truncated | `cp .env.example .env` |
+| `provider base_url not in allowlist` | `INFERROUTE_PROVIDER_URL_ALLOWLIST` unset | Add the host; for the stub, `localhost` |
+| `503 no_provider_available` on every request | Expected before Phase 2, or no route matches | Check `/v1/models`; check the config file's routes |
+| `401` with the seeded key | Reseeded database, old key | `make seed` and use the newly printed key |
+| Port already in use (3000/8080/9090) | Another local service | Override via `INFERROUTE_HTTP_ADDR` or the Compose port mapping |
+| Integration tests fail with "database does not exist" | Dependencies not running | `make test-integration` (it manages them) |
+| Slow first request after startup | Cold connection pools and registry load | Expected; `/ready` reports when warm |
+| `go`/`docker`/`make: command not found` right after installing them | The shell was open before the installer appended to `PATH` | Open a new shell. See the note in §1 |
+| Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
+
+Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
+
+## 12. Local hygiene rules
+
+1. Never commit `.env`, real credentials, or a real API key. `gitleaks` runs in CI but the
+   commit history is forever.
+2. Never point a local gateway at production Postgres or Redis. `INFERROUTE_ENV=development`
+   plus a production DSN fails validation for exactly this reason.
+3. Prices and provider configuration are seeded, not hand-edited in the database — otherwise
+   local behavior diverges from what the config files describe.
+4. Run `make lint test` before pushing; CI runs the same commands, so a red CI after a green
+   local run means an environment difference worth investigating, not a retry.

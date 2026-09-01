@@ -1,0 +1,56 @@
+# InferRoute — code owners
+#
+# ---------------------------------------------------------------------------
+# THIS FILE IS INERT UNTIL THE OWNER HANDLE IS SET.
+#
+# Every rule below references @OWNER-PLACEHOLDER, which is not a real GitHub
+# account. GitHub does not error on an unknown owner — it silently skips the
+# rule — so an unset placeholder means no review is actually enforced.
+#
+# Replace @OWNER-PLACEHOLDER with the real GitHub user or team (e.g. @octocat
+# or @org/team) before relying on required review. Tracked as IR-009
+# (repository conventions) and KI-007 in docs/KNOWN_ISSUES.md.
+# ---------------------------------------------------------------------------
+
+# Default owner for anything not matched below.
+*                           @OWNER-PLACEHOLDER
+
+# ---------------------------------------------------------------------------
+# Documents that define the rules. A change here changes how everyone works,
+# so it is reviewed as a decision, not as a diff.
+# ---------------------------------------------------------------------------
+/AGENTS.md                  @OWNER-PLACEHOLDER
+/CLAUDE.md                  @OWNER-PLACEHOLDER
+/docs/DECISIONS.md          @OWNER-PLACEHOLDER
+/docs/adr/                  @OWNER-PLACEHOLDER
+/docs/TASKS.md              @OWNER-PLACEHOLDER
+/docs/IMPLEMENTATION_PLAN.md @OWNER-PLACEHOLDER
+/docs/DEFINITION_OF_DONE.md @OWNER-PLACEHOLDER
+
+# ---------------------------------------------------------------------------
+# Security-sensitive surfaces. Changes here can create a vulnerability that no
+# test notices, so they are never self-merged. internal/provider owns the
+# outbound HTTP client and dial guard (IR-032), which is the SSRF boundary.
+# ---------------------------------------------------------------------------
+/docs/SECURITY_MODEL.md     @OWNER-PLACEHOLDER
+/docs/security/             @OWNER-PLACEHOLDER
+/internal/auth/             @OWNER-PLACEHOLDER
+/internal/identity/         @OWNER-PLACEHOLDER
+/internal/provider/         @OWNER-PLACEHOLDER
+
+# ---------------------------------------------------------------------------
+# Correctness- and billing-critical paths.
+# ---------------------------------------------------------------------------
+/docs/database/schema.md    @OWNER-PLACEHOLDER
+/migrations/                @OWNER-PLACEHOLDER
+/internal/usage/            @OWNER-PLACEHOLDER
+/internal/billing/          @OWNER-PLACEHOLDER
+/internal/router/           @OWNER-PLACEHOLDER
+/internal/reliability/      @OWNER-PLACEHOLDER
+
+# ---------------------------------------------------------------------------
+# CI and release configuration — the gate that keeps everything else honest.
+# ---------------------------------------------------------------------------
+/.github/                   @OWNER-PLACEHOLDER
+/Makefile                   @OWNER-PLACEHOLDER
+/.golangci.yml              @OWNER-PLACEHOLDER

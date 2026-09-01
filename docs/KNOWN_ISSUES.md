@@ -1,0 +1,81 @@
+# Known Issues
+
+Status: **Authoritative**
+Last updated: 2026-09-01
+Related: [TASKS.md](TASKS.md) · [ROADMAP.md](ROADMAP.md) ·
+[operations/troubleshooting.md](operations/troubleshooting.md)
+
+Every known defect, gap, limitation, and unverified assumption lives here. The purpose is honesty:
+a limitation that is written down is manageable, and one that is not written down surfaces during
+an incident.
+
+Rules:
+
+- **Every entry has a task ID** in [TASKS.md](TASKS.md), or it is explicitly marked as an accepted
+  limitation with a reason.
+- An entry is removed only when the fix has shipped **and** a test prevents the regression.
+- "Not yet implemented" belongs in [ROADMAP.md](ROADMAP.md), not here. This file is for things that
+  are wrong, surprising, or incomplete *relative to what we claim*.
+- Discovering a defect while working on something else means adding an entry, not fixing it inline
+  ([DEVELOPMENT_WORKFLOW.md §7](DEVELOPMENT_WORKFLOW.md#7-handling-discovered-work)).
+
+Severity: **S1** breaks correctness, security, or billing · **S2** operationally significant ·
+**S3** annoyance or gap · **S4** cosmetic or documentation.
+
+---
+
+## 1. Open issues
+
+| ID | Sev | Issue | Impact | Task | Status |
+|----|-----|-------|--------|------|--------|
+| KI-002 | S2 | **The repository is not under version control.** `H:\InferRoute` has no `.git`. | No history, no branches, no rollback, no CI trigger. The documentation set is currently unprotected against accidental loss. | IR-002 | Open |
+| KI-003 | S2 | **Three architecture decisions are unresolved** (ADR-0009 initial providers, ADR-0010 configuration authority, ADR-0011 token estimation). | Phase 2, Phase 3/7, and Phase 8 cannot start without assuming answers — which is precisely the rework this documentation exists to prevent. | IR-005, IR-006, IR-007 | Open |
+| KI-004 | S3 | **Provider selection and test credentials are not available.** | Contract fixtures cannot be recorded from a real provider, so IR-034 and IR-035 are blocked. The abstraction and contract suite (IR-030–IR-033) are unaffected by design. | IR-005 | Blocked on the project owner |
+| KI-005 | S3 | **Documentation consistency is currently maintained by hand.** Ports, environment variable names, metric names, error codes, table names, and reliability parameters appear in multiple documents with no automated cross-check. | Drift is likely as the documents change. One instance of this already occurred and was corrected: phase numbers in the test matrix and observability catalogue disagreed with `ROADMAP.md`. | IR-004 | Open |
+| KI-006 | S4 | **No document has been validated against a running system.** All runbook procedures, troubleshooting tables, deployment steps, and performance targets are designed, not observed. | Commands, metric names, and query shapes may need correction on first real use. Every operational document is marked accordingly. | IR-114, IR-130, IR-150 | Open — expected |
+| KI-007 | S3 | **`CODEOWNERS` is inert and the copyright holder is unrecorded.** Every rule in `CODEOWNERS` names `@OWNER-PLACEHOLDER`, which is not a real GitHub account, and no copyright holder is named anywhere (ADR-0012 deliberately left the Apache appendix boilerplate unedited rather than inventing a name). | GitHub silently skips rules with an unknown owner, so required review is **not** enforced on the security-, billing-, and decision-critical paths the file appears to protect. The file looks like a control and is not one until the handle is set. | IR-009 | Open |
+
+## 2. Accepted limitations
+
+Deliberate trade-offs. Each is a decision, not an oversight, and each is documented where it
+matters operationally.
+
+| ID | Limitation | Why it is accepted | Revisit when |
+|----|-----------|--------------------|--------------|
+| AL-01 | Rate limiting **fails open** when Redis is unavailable: limits become per-instance, so the effective ceiling is up to N× the configured value. | A protective control taking the whole service down is worse than temporary over-admission. `ratelimit_degraded_total` makes it visible. | Never — unless a deployment requires strict limits, in which case per-instance limits are set to `limit / instances` during the outage. |
+| AL-02 | Round-robin cursors and circuit breaker state are **per-instance until Phase 7**. | Sharing state requires Redis, which arrives with its own degradation tests in Phase 7. Building it earlier means building it untested. | Phase 7 (IR-087). |
+| AL-03 | Token counts may be **estimated** rather than reported, and are labeled `usage_source='estimated'`. | Some providers do not report usage for streaming responses. Estimation with a stated error bound and honest labeling beats silence. | ADR-0011 sets the bound; provider support may improve. |
+| AL-04 | The response cache is **exact-match only**. Semantically similar prompts do not hit. | Similarity caching can return a wrong answer, which is a correctness bug, not a performance feature. | After Phase 12 quantifies the value of caching at all. |
+| AL-05 | `/v1/responses` supports a **stateless subset**; `store` and `previous_response_id` are rejected explicitly. | Server-side conversation state is a different product with its own storage and privacy implications. Silently ignoring the fields would corrupt client expectations. | Only against a concrete requirement. |
+| AL-06 | Prompt and completion content is **never** logged, traced, or cached in a diagnosable form. | Privacy by design. This makes some debugging harder, and that cost is accepted deliberately. | Never. |
+| AL-07 | `requests.cost_usd` and `SUM(request_usage.cost_usd)` **differ by design**. | The first is client-attributable, the second includes retried and failed attempts. The delta is retry/fallback waste and is worth measuring. | Never — it is documented in the dashboard and troubleshooting guide. |
+| AL-08 | A failed configuration reload keeps the **previous** snapshot and only increments a counter. | Partially applied configuration is more dangerous than stale configuration. | Never. |
+| AL-09 | Once the first response byte is flushed, **no retry or fallback is possible**. | The client has already received tokens; a second attempt would duplicate or contradict them. | Never. |
+| AL-10 | Latency- and cost-aware routing are **not in the 1.0 MVP**. | They need real latency and price distributions to be anything other than guesswork. | Phase 15 (IR-160). |
+| AL-11 | Single-region, stateless-instance deployment only. | Multi-region active/active is a large design with no current requirement. | Against a concrete requirement. |
+| AL-12 | Aggregate spend enforcement is **eventually consistent** during a Redis outage (Postgres fallback is slower). | Correctness is preserved; only the reaction time degrades. | Phase 8 (IR-094) measures the lag. |
+
+## 3. Resolved
+
+| ID | Issue | Resolution | Date |
+|----|-------|-----------|------|
+| KI-000 | Phase numbers in `testing/test-matrix.md` and `OBSERVABILITY.md` disagreed with `ROADMAP.md` (auth/reliability/rate-limiting phases were transposed, and configuration hot-reload was attributed to Phase 7 instead of Phase 3). | Corrected against `ROADMAP.md`, which is authoritative for phase numbering. Verified by re-reading every phase label in both documents. The underlying risk is tracked as KI-005. | 2026-09-01 |
+| KI-001 | The development toolchain was not installed — `go`, `docker`, and `make` were absent, so no acceptance criterion in Phases 1+ was verifiable. | Installed via `winget --source winget`: Go 1.27.0, Docker Desktop 4.88.1 (Engine 29.7.2, Compose v5.4.0), GNU Make 4.4.1. Verified by execution, not by installer exit code: `go version` / `docker compose version` / `make --version` all succeed; a Go program compiles and runs and `go vet` is clean; the module proxy and checksum database are reachable over TLS; `docker run --rm hello-world` pulls from the registry and executes; `docker compose up` starts a container, captures its stdout, and removes its network with exit code 0. Versions recorded in [deployment/local.md §1](deployment/local.md). Being an environment task there is no regression test — re-verification is the recorded command output, and a new machine encounters this as a documented prerequisite rather than a defect. `psql`, `redis-cli`, and k6 remain uninstalled and are optional (the containers ship their own clients; k6 is Phase 12). | 2026-09-01 |
+
+## 4. Recording a new issue
+
+```markdown
+| KI-0NN | S? | <what is wrong, specifically> | <what it costs a user or operator> | IR-0NN | Open |
+```
+
+Guidelines:
+
+- Describe the **observable symptom**, not your theory of the cause. "Streams stall after 30 s under
+  concurrency > 100" is useful; "probably a channel bug" is not.
+- State the impact in terms someone else can weigh: which requests, which clients, how much money,
+  how much data.
+- Create the `TASKS.md` row in the same change. An entry without a task ID is a note nobody owns.
+- If it is a security issue, escalate immediately rather than filing and moving on
+  ([SECURITY_MODEL.md](SECURITY_MODEL.md)).
+- If it turns out to be an intentional trade-off, move it to §2 with the reasoning — do not delete
+  it.

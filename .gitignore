@@ -1,0 +1,97 @@
+# InferRoute — ignored paths
+#
+# Ordering matters: secrets first, because the cost of a mistake is asymmetric. A build
+# artifact committed by accident is noise; a credential committed by accident is in the
+# history forever (see docs/deployment/local.md §12).
+
+# ---------------------------------------------------------------------------
+# Secrets and local configuration
+# ---------------------------------------------------------------------------
+# .env holds the local pepper and any provider credentials. It must never be
+# committed. .env.example is committed and contains placeholders only.
+.env
+.env.*
+!.env.example
+
+# Credential files referenced by *_FILE configuration
+*.pem
+*.key
+!**/testdata/**/*.pem
+!**/testdata/**/*.key
+
+# ---------------------------------------------------------------------------
+# Go build output
+# ---------------------------------------------------------------------------
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+
+# Coverage and profiles
+coverage.out
+coverage.html
+*.cover
+*.prof
+cpu.prof
+mem.prof
+trace.out
+
+# Go workspace files are developer-local; the repository is a single module
+# (ADR-0008), so a committed go.work would override it for everyone.
+go.work
+go.work.sum
+
+# Dependencies are resolved from the module proxy, not vendored
+/vendor/
+
+# ---------------------------------------------------------------------------
+# Node / dashboard (Phase 11)
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+dist/
+build/
+.npm/
+.pnpm-store/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Local runtime state
+# ---------------------------------------------------------------------------
+*.log
+/tmp/
+/data/
+
+# Docker Compose local overrides
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# ---------------------------------------------------------------------------
+# Editors and OS
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Deliberately NOT ignored — these are committed on purpose
+# ---------------------------------------------------------------------------
+# .env.example              placeholders only, documents every variable
+# .golangci.yml             lint config must be identical locally and in CI
+# config/*.yaml             non-secret configuration; secrets come from the environment
+# test/load/RESULTS.md      load-test results are evidence and belong in history
+# go.sum                    checksum database pin; required for reproducible builds

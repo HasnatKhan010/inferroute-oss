@@ -34,11 +34,16 @@ honest failure behavior, real observability, and correct billing data — not a 
 |-----------|--------|
 | Engineering documentation and architecture | **Complete** (Phase 0, IR-003) |
 | Development toolchain, installed and verified | **Complete** (Phase 0, IR-001) |
+| Repository under version control, licensed, with PR/issue templates | **Complete** (Phase 0, IR-002) |
 | Everything else | **Not implemented** |
 
 The toolchain is Go 1.27.0, Docker Engine 29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node
 24.18.0 — each verified by running it rather than by trusting an installer's exit code. The verified
 versions and the commands used are in [docs/deployment/local.md §1](docs/deployment/local.md).
+
+There is **no remote and no CI yet** (GitHub Actions is IR-021), so nothing automatically enforces
+lint, tests, or the documentation check. `CODEOWNERS` exists but names a placeholder owner and
+therefore enforces no review — see [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (KI-007).
 
 This does not mean any of this project has been built. There is still **no application code here**,
 so nothing has been compiled from this repository — there is nothing in it to compile yet.

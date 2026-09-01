@@ -39,7 +39,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | ID | Phase | Task | Status | Dependencies | Verification |
 |----|-------|------|--------|--------------|--------------|
 | IR-001 | 0 | Provision the development toolchain (Go ≥1.23, Docker+Compose, make) | DONE | — | Installed via `winget --source winget`. Acceptance commands: `go version` → `go1.27.0 windows/amd64`; `docker compose version` → `v5.4.0`; `make --version` → `GNU Make 4.4.1`. Confirmed `git 2.55.0.windows.3`, `node v24.18.0` (≥20), `npm 11.16.0`. Engine verified by execution, not version strings: `docker version` → client/server `29.7.2`, API 1.55, server `linux/amd64`; `docker run --rm hello-world` pulled from the registry and ran; `docker compose up --exit-code-from probe` started an `alpine:3` service, captured its stdout, and removed its network, rc=0; `wsl --list --verbose` → `docker-desktop` Running v2. Go verified end to end: compiles, runs, `go vet` clean, `proxy.golang.org`+`sum.golang.org` reachable over TLS. Versions recorded in `deployment/local.md §1`; KI-001 closed. `psql`/`redis-cli`/k6 not installed — optional (container-shipped clients; k6 is Phase 12) |
-| IR-002 | 0 | Initialize the repository (git, ignore/attributes, LICENSE, templates) | IN_PROGRESS | IR-001 | `git status` clean after first commit; `git check-ignore -v .env` matches |
+| IR-002 | 0 | Initialize the repository (git, ignore/attributes, LICENSE, templates) | DONE | IR-001 | `git init -b main`; 54 files committed as `84d818a`. (1) `git status --porcelain` → no output, working tree clean. (2) `git check-ignore -q .env` → rc=0, matched by `.gitignore:12`; `.env.local`, `.env.production`, `*.pem`, `bin/`, `node_modules/`, `coverage.out` also ignored; `.env.example`, `.golangci.yml`, `go.sum`, `test/load/RESULTS.md` → rc=1, i.e. committable (negation verified on exit code, not on `-v` output). (3) CRLF/LF: `git ls-files --eol` → `i/lf w/lf` for all 54 files; no committed blob contains a CR byte; a deliberately CRLF-authored file was normalized to LF in the index on `git add`. LICENSE is the canonical Apache-2.0 text (11 358 bytes, sha256 `cfc7749b…3d30`) per ADR-0012. KI-002 closed. **`CODEOWNERS` is inert** — placeholder owner, tracked as KI-007/IR-009 |
 | IR-003 | 0 | Author the engineering documentation baseline | DONE | — | 45 documents present (`docs/**` + `AGENTS.md`, `CLAUDE.md`, `README.md`); every file in `README.md#documentation` exists and is non-placeholder; all internal links resolve (checked by script, 2026-09-01 — automated check is IR-004, see KI-005) |
 | IR-004 | 0 | Documentation consistency tooling (`make docs-check`) | PLANNED | IR-001, IR-003 | `make docs-check` passes; a deliberately broken link fails it |
 | IR-005 | 0 | Decide the first two provider adapters (Q1) → ADR-0009 | BLOCKED | IR-003 | **Blocked: requires the provider choice and test credentials from the project owner.** ADR-0009 status `Accepted` |
@@ -190,14 +190,16 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 
 Tasks whose dependencies are satisfied, in the order they should be taken:
 
-1. **IR-002** — initialize the repository so the documentation set is under version control.
-2. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
+1. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
    now prevents rework in Phases 3, 7, and 8.
-3. **IR-009** — repository conventions.
-4. **IR-004** — documentation consistency tooling, once `make` has a Makefile to run (IR-010).
+2. **IR-009** — repository conventions. Also sets the real `CODEOWNERS` owner (KI-007).
+3. **IR-010** — bootstrap the Go module, layout, Makefile, and lint config. First code task.
+4. **IR-004** — documentation consistency tooling, once IR-010 has created the Makefile it hangs
+   off.
 
-**IR-001 is `DONE`** — the toolchain is installed and verified, so from here on every acceptance
-criterion is checkable by execution.
+**IR-001 and IR-002 are `DONE`** — the toolchain is installed and verified and the repository is
+under version control, so from here on every acceptance criterion is checkable by execution and
+every change has history.
 
 **IR-005** is blocked on a decision only the project owner can make (which providers, and which
 credentials are available for contract testing). It blocks IR-034 and IR-035, but not IR-030–IR-033

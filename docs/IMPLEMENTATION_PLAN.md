@@ -51,9 +51,9 @@ coverage, IDE), `.gitattributes` (LF normalization — the authoring machine is 
 **Dependencies.** IR-001.
 **Files.** `.gitignore`, `.gitattributes`, `LICENSE`, `CODEOWNERS`,
 `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`.
-**Notes.** `H:\InferRoute` is currently not a git repository, so nothing is under version
-control. Commit the existing documentation set as the first commit. `.gitignore` must exclude
-`.env` before any credential ever exists locally.
+**Notes.** `H:\InferRoute` was not a git repository when this task was written, so nothing was
+under version control. Commit the existing documentation set as the first commit. `.gitignore`
+must exclude `.env` before any credential ever exists locally.
 **Tests.** None.
 **Acceptance.** `git status` is clean after the initial commit; `git check-ignore -v .env`
 confirms exclusion; CRLF/LF handling verified on the Windows checkout.
@@ -78,7 +78,10 @@ entry, and test-matrix IDs referenced but absent.
 **Dependencies.** IR-001, IR-003.
 **Files.** `Makefile`, `tools/docscheck/` (small Go program — no new dependency).
 **Notes.** Cheap to build, and it prevents exactly the drift that makes documentation
-untrustworthy. Wire it into CI in IR-021.
+untrustworthy. Wire it into CI in IR-021. Phase 11–15 tasks (IR-120–IR-160) are represented as
+table rows in the coarse section below, **not** as `### IR-###` headings — that is deliberate
+(D-03). The checker must accept both forms; treating the missing heading as an error would push
+whoever sees the failure into inventing granular entries the project has decided not to have yet.
 **Tests.** Unit tests for the checker using fixture docs (a broken link and a duplicate ID must
 both fail).
 **Acceptance.** `make docs-check` passes on the current tree and fails on a deliberately

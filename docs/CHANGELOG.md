@@ -45,6 +45,14 @@ complete and the production deployment has been validated per
   down — not by an installer's exit code. Verified versions and the commands used are in
   [deployment/local.md §1](deployment/local.md); `local.md §11` gains a Windows troubleshooting
   entry for Docker Desktop failing to start on orphaned AF_UNIX socket files.
+- Repository initialization (IR-002): the project is under version control on `main`, with
+  `.gitignore` (excludes `.env` before any credential exists locally), `.gitattributes` (LF in
+  both the repository and the working tree, so a Windows checkout cannot produce a CRLF container
+  entrypoint), `CODEOWNERS`, and PR and issue templates that carry the Definition of Done and the
+  symptom-first bug-reporting rules.
+- The project is licensed under **Apache License 2.0** (ADR-0012), chosen over MIT for its express
+  patent grant. This also sets the compatibility rule for every future dependency: permissive
+  licenses are acceptable, strong copyleft requires a superseding decision.
 
 ### Known limitations at this point
 
@@ -52,7 +60,10 @@ complete and the production deployment has been validated per
   design. The toolchain can now build and run code (IR-001), but there is no code here to build.
 - `psql`, `redis-cli`, and k6 are not installed. They are optional — the Postgres and Redis
   containers ship their own clients, and k6 is not needed before Phase 12.
-- The repository is not yet under version control (KI-002, IR-002).
+- The repository is under version control as of IR-002, but has **no remote and no CI**. GitHub
+  Actions arrives in IR-021, so nothing currently enforces lint, tests, or the docs check.
+- `CODEOWNERS` names a placeholder owner and is therefore inert — it enforces no review (KI-007,
+  IR-009). No copyright holder is recorded.
 - Three decisions remain open and block Phases 2, 3/7, and 8: initial provider adapters,
   configuration authority, and token estimation (KI-003).
 - No operational procedure, metric name, query, or performance target in these documents has been

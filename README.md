@@ -2,15 +2,17 @@
 
 An OpenAI-compatible AI inference gateway and model router.
 
-> ## Current status: Phase 0 — documentation and architecture
+> ## Current status: Phase 1 — the skeleton compiles; the gateway does not serve
 >
-> **No application code exists in this repository yet.** Nothing described below as "planned" is
-> implemented, and nothing has been built, run, or benchmarked.
+> **No request has ever been served by this repository.** Nothing described below as "planned" is
+> implemented, and nothing has been built into a running system, benchmarked, or pointed at a real
+> provider. The binary that exists refuses to serve and says so.
 >
-> What exists today is the engineering documentation set: the specification, the architecture, the
+> What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
 > contract, the deployment and operations guides, the decision records, and a decomposed
-> implementation plan with 100+ tracked tasks.
+> implementation plan with 100+ tracked tasks — plus a Go module whose layering is enforced by lint
+> rather than by review.
 >
 > This section is updated as phases land. Anything not listed under
 > [What works today](#what-works-today) does not work.
@@ -35,18 +37,41 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Engineering documentation and architecture | **Complete** (Phase 0, IR-003) |
 | Development toolchain, installed and verified | **Complete** (Phase 0, IR-001) |
 | Repository under version control, licensed, with PR/issue templates | **Complete** (Phase 0, IR-002) |
-| Everything else | **Not implemented** |
+| Go module, package layout, build/test/lint entry points | **Complete** (Phase 1, IR-010) |
+| Module boundaries enforced by `depguard`, not by review | **Complete** (Phase 1, IR-010) |
+| Everything else — including serving a single request | **Not implemented** |
 
-The toolchain is Go 1.27.0, Docker Engine 29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node
-24.18.0 — each verified by running it rather than by trusting an installer's exit code. The verified
-versions and the commands used are in [docs/deployment/local.md §1](docs/deployment/local.md).
+```
+$ make build && ./bin/gateway -version
+inferroute 60330a1 (commit 60330a132ff3, built 2026-09-01T18:50:12+05:00, go1.27.0 windows/amd64)
+
+$ ./bin/gateway
+gateway: serving is not implemented yet: the HTTP listeners are IR-013
+$ echo $?
+1
+```
+
+That exit code is the honest part. A placeholder that exits 0 without serving looks healthy to a
+supervisor, so this one fails loudly and names the task that will fix it.
+
+What the enforcement means concretely: the dependency graph in
+[ADR-0008](docs/adr/0008-repository-layout-and-module-boundaries.md) is a `depguard` configuration,
+so an import pointing the wrong way — a handler reaching past `gateway` into a provider, an adapter
+importing the router — fails `make lint` with the ADR reference in the message. Verified by writing
+each illegal import and watching it fail, not by reading the config: the first version of that
+config was silently inert on Windows and looked correct.
+
+The toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo), Docker Engine
+29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node 24.18.0 — each verified by running it rather
+than by trusting an installer's exit code. The verified versions and the commands used are in
+[docs/deployment/local.md §1](docs/deployment/local.md).
 
 There is **no remote and no CI yet** (GitHub Actions is IR-021), so nothing automatically enforces
 lint, tests, or the documentation check. `CODEOWNERS` exists but names a placeholder owner and
 therefore enforces no review — see [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (KI-007).
 
-This does not mean any of this project has been built. There is still **no application code here**,
-so nothing has been compiled from this repository — there is nothing in it to compile yet.
+None of this means the product works. There is no HTTP server, no provider adapter, no router, no
+database, and no authentication. What has been built is the floor those are built on.
 
 ## What is planned
 
@@ -54,8 +79,8 @@ Phases and their acceptance criteria are in [docs/ROADMAP.md](docs/ROADMAP.md). 
 
 | Phase | Scope |
 |-------|-------|
-| 0 | Documentation and architecture ◐ |
-| 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` |
+| 0 | Documentation and architecture — **complete** |
+| 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` ◐ |
 | 2 | Provider abstraction, contract test suite, first two adapters, real completions |
 | 3 | Model registry, aliases, capabilities, hot-reloadable configuration |
 | 4 | Routing: candidate filters and `priority` / `round_robin` / `weighted` strategies |
@@ -99,9 +124,22 @@ Why each of these, and what was rejected: [docs/adr/](docs/adr/).
 
 ## Running it
 
-There is nothing to run yet. When there is, the local setup is
-[docs/deployment/local.md](docs/deployment/local.md), which starts with installing the toolchain
-(IR-001) and then `make dev`.
+There is no service to run yet. What you can run is the build, the tests, and the layering check:
+
+```bash
+make            # list the targets
+make build      # -> ./bin/gateway, stamped with version, commit, and commit date
+make test       # unit tests: -race -short, order shuffled
+make lint       # golangci-lint: the linters, the govet checks, and the gofumpt check
+make cover      # coverage profile, printed total, and coverage.html
+```
+
+`make run` starts the gateway from source and **exits 1**, by design, until the HTTP listeners land
+(IR-013).
+
+`-race` requires cgo and therefore a C compiler; on Windows that means installing MinGW-w64. Full
+setup, including the versions verified on the reference machine, is in
+[docs/deployment/local.md](docs/deployment/local.md).
 
 ## Documentation
 

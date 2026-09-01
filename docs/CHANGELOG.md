@@ -26,6 +26,16 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Go module and repository skeleton (IR-010): the tree now builds and tests. `make build` produces
+  `bin/gateway`, stamped with the version, the short commit, and the commit date, and
+  `gateway -version` prints all three plus the Go and platform strings. `make test`, `make lint`,
+  `make fmt`, `make cover`, `make tools`, and `make clean` are the entry points, and `make` with no
+  target lists them.
+- Machine-checked module boundaries (IR-010): the dependency graph from ADR-0008 is a `depguard`
+  configuration in `.golangci.yml`, not a convention. An import that points the wrong way — a
+  handler reaching past `gateway` into a provider, an adapter importing the router, anything
+  importing `apperr` from above — fails `make lint` with the ADR reference in the message. Verified
+  by deliberately writing each illegal import and observing the failure.
 - Engineering documentation baseline (IR-003): project specification, roadmap, architecture set
   (system, request lifecycle, provider system, routing system, failure handling, caching), API
   contract (endpoints, OpenAI compatibility, errors), database schema, Redis usage design, security
@@ -56,8 +66,14 @@ complete and the production deployment has been validated per
 
 ### Known limitations at this point
 
-- **No application code exists.** This is Phase 0; the repository contains documentation only, by
-  design. The toolchain can now build and run code (IR-001), but there is no code here to build.
+- **The gateway serves nothing.** `bin/gateway` accepts `-version` and otherwise exits **1** with
+  `serving is not implemented yet: the HTTP listeners are IR-013`. The non-zero exit is deliberate:
+  a process that exits 0 without serving looks healthy to a supervisor.
+- Apart from that entry point, there is no application code. Phases 1–15 add it; `ROADMAP.md` is
+  the order.
+- `go test -race` requires cgo and therefore a C compiler. On Windows it also fails intermittently
+  **after** all tests pass, when antivirus holds the test binary the toolchain is trying to delete
+  (KI-008, IR-023).
 - `psql`, `redis-cli`, and k6 are not installed. They are optional — the Postgres and Redis
   containers ship their own clients, and k6 is not needed before Phase 12.
 - The repository is under version control as of IR-002, but has **no remote and no CI**. GitHub

@@ -65,7 +65,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-020 | 1 | Request limits, timeouts, security headers, CORS | PLANNED | IR-014, IR-015 | A-07, A-10, A-11, A-12; oversized body rejected without full read |
 | IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | PLANNED | IR-010, IR-004 | CI green on clean clone; injected lint error / failing test / fake secret each fail |
 | IR-022 | 1 | Test-only fake provider and in-process integration harness | PLANNED | IR-017, IR-018, IR-019 | `make test` runs integration with no network; fake provider refused in production config |
-| IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | PLANNED | IR-010 | 20 consecutive `make test` runs exit 0 on the Windows reference machine; the fix is documented in `deployment/local.md §11` rather than a retry loop in the Makefile |
+| IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | IN_PROGRESS | IR-010 | 2026-09-02: reproduced cleanup failure after every package reported `ok`, and also without `-race`. `GOFLAGS=-work make test cover lint build` passes while retaining temporary directories, isolating the failing cleanup stage. Go 1.27.0 already retries sharing violations for up to two seconds; lock owner remains unidentified. No retry wrapper or antivirus exclusion added. Required 20 consecutive ordinary runs and a verified fix are NOT complete. |
 | IR-024 | 1 | Cross-document contract value consistency (KI-005) | PLANNED | IR-004 | Conflicting port and reliability default fail `make docs-check` with both source locations |
 
 ## Phase 2 — Provider Abstraction

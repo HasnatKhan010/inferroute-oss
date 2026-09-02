@@ -125,6 +125,7 @@ real alternative.
 | # | Decision | Reason | Alternative rejected |
 |---|----------|--------|---------------------|
 | D-60 | Gitleaks inherits all default rules and allows only the exact truncated SDK example `ir_sk_live_a1b2c3d4_...` for the generic API-key rule | IR-004 verification found this literal placeholder in existing documentation history; it cannot authenticate | Ignoring a whole file, commit, or key prefix would hide real credentials |
+| D-61 | Hasnat Khan (`@HasnatKhan010`) is the sole contributor; completed tasks are pushed individually with owner attribution and no automation co-author trailers | Explicit owner instruction on 2026-09-02; authenticated GitHub login and existing Git identity agree | Bot attribution or an invented second reviewer; rewriting historical authorship |
 
 ## 3. Decisions deliberately deferred
 

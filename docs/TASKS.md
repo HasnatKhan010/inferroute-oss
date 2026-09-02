@@ -46,7 +46,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-006 | 0 | Decide configuration authority: file vs. database (Q2) → ADR-0010 | PLANNED | IR-003 | ADR-0010 accepted; Phase 3 and 7 scopes updated to match |
 | IR-007 | 0 | Decide the token estimation approach (Q3) → ADR-0011 | PLANNED | IR-003 | ADR-0011 accepted with a stated error bound and the labeling rule |
 | IR-008 | 0 | Confirm retention and partitioning defaults (Q5) | PLANNED | IR-003 | Values confirmed in `database/schema.md`; Q5 marked resolved |
-| IR-009 | 0 | Establish repository conventions (branches, commits, PR checklist) | PLANNED | IR-002, IR-003 | PR template contains the Definition-of-Done items |
+| IR-009 | 0 | Establish repository conventions (branches, commits, PR checklist) | DONE | IR-002, IR-003 | 2026-09-02: `gh api user` confirms HasnatKhan010; contributor API lists only that account; CODEOWNERS has one all-path rule for it. PR template has six grouped Definition-of-Done checks and all six report fields. `make docs-check` passes; `git diff --check` clean. Workflow records task branches, commit format, owner review, no bot co-authors, and per-task pushes. Branch protection is absent and CI remains IR-021, explicitly documented. KI-007 ownership fixed; legal attribution remains AL-13. |
 
 ## Phase 1 — Basic Gateway
 
@@ -194,7 +194,7 @@ Tasks whose dependencies are satisfied, in the order they should be taken:
 
 1. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
    now prevents rework in Phases 3, 7, and 8.
-2. **IR-009** — repository conventions. Also sets the real `CODEOWNERS` owner (KI-007).
+2. **IR-009 is DONE** — repository conventions and the real `CODEOWNERS` owner are recorded.
 3. **IR-023** — diagnose Windows executable cleanup failures; the race-test checks remain enabled.
 4. **IR-011 and IR-021** — configuration and CI; their task dependencies are satisfied.
 5. **IR-024** — cross-document value checking after the completed IR-004 link/identifier checks.

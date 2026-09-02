@@ -41,7 +41,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Module boundaries enforced by `depguard`, not by review | **Complete** (Phase 1, IR-010) |
 | Documentation links, task IDs, and test references checked automatically | **Complete** (Phase 0, IR-004) |
 | Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
-| GitHub Actions build, lint, race, docs, security, and coverage checks | **Verification in progress** (Phase 1, IR-021) |
+| GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Everything else — including serving a single request | **Not implemented** |
 
 ```

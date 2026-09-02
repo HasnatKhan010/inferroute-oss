@@ -63,7 +63,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-018 | 1 | `/health` (liveness) and `/ready` (readiness) | PLANNED | IR-013 | A-17, A-18; `/health` touches no dependency |
 | IR-019 | 1 | Static registry behind the Phase 3 interface + `/v1/models` | PLANNED | IR-016 | A-15, A-16 |
 | IR-020 | 1 | Request limits, timeouts, security headers, CORS | PLANNED | IR-014, IR-015 | A-07, A-10, A-11, A-12; oversized body rejected without full read |
-| IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | PLANNED | IR-010, IR-004 | CI green on clean clone; injected lint error / failing test / fake secret each fail |
+| IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | DONE | IR-010, IR-004 | 2026-09-02: clean GitHub runner checks all green: [CI 33597595997](https://github.com/HasnatKhan010/inferroute/actions/runs/33597595997), [security 33597595926](https://github.com/HasnatKhan010/inferroute/actions/runs/33597595926). Coverage 436/478 statements (91.21%); report artifact uploaded. Disposable probe commit a81ab07 failed lint on an unused variable, unit on an explicit assertion, and security on one synthetic key ([CI 33597633656](https://github.com/HasnatKhan010/inferroute/actions/runs/33597633656), [security 33597633649](https://github.com/HasnatKhan010/inferroute/actions/runs/33597633649)); probe was not merged. CLI coverage probes rejected both low total and low critical-package coverage. Local diagnostic race tests, build, lint, docs, and scans also pass; ordinary Windows cleanup remains IR-023. |
 | IR-022 | 1 | Test-only fake provider and in-process integration harness | PLANNED | IR-017, IR-018, IR-019 | `make test` runs integration with no network; fake provider refused in production config |
 | IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | IN_PROGRESS | IR-010 | 2026-09-02: reproduced cleanup failure after every package reported `ok`, and also without `-race`. `GOFLAGS=-work make test cover lint build` passes while retaining temporary directories, isolating the failing cleanup stage. Go 1.27.0 already retries sharing violations for up to two seconds; lock owner remains unidentified. No retry wrapper or antivirus exclusion added. Required 20 consecutive ordinary runs and a verified fix are NOT complete. |
 | IR-024 | 1 | Cross-document contract value consistency (KI-005) | PLANNED | IR-004 | Conflicting port and reliability default fail `make docs-check` with both source locations |
@@ -196,7 +196,7 @@ Tasks whose dependencies are satisfied, in the order they should be taken:
    now prevents rework in Phases 3, 7, and 8.
 2. **IR-009 is DONE** — repository conventions and the real `CODEOWNERS` owner are recorded.
 3. **IR-023** — diagnose Windows executable cleanup failures; the race-test checks remain enabled.
-4. **IR-011 and IR-021** — configuration and CI; their task dependencies are satisfied.
+4. **IR-011** — configuration loader; its task dependencies are satisfied. CI is complete (IR-021).
 5. **IR-024** — cross-document value checking after the completed IR-004 link/identifier checks.
 
 **IR-010 and IR-004 are `DONE`.** Continue from their implementations; do not recreate them.

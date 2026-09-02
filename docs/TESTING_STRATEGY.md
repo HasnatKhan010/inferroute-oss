@@ -147,11 +147,24 @@ not a formality.
 
 ## 10. CI pipeline
 
+IR-021 implements `build`, `lint`, `unit`, `docs-check`, `security`, and `coverage` on
+Ubuntu 24.04 with Go 1.27.0. Each job runs its Makefile target; action revisions and scanner
+versions are pinned. Pushes and pull requests receive the same checks with read-only permissions.
+Other rows below remain phase-specific planned jobs. In particular, container image scanning
+starts when there is a container image; it is not claimed by the current security job.
+
+`make cover` also runs `make coverage-check`, which reads the statement counts in `coverage.out`:
+80% overall and 90% for each package under `router`, `reliability`, `provider`, `auth`, and `usage`.
+The checker fails on empty or malformed profiles, and uses unrounded counts at threshold boundaries.
+Coverage artifacts are retained for 14 days. Test bodies remain network-independent; installing
+tools and querying the vulnerability database are explicit CI setup/security operations.
+
 | Job | Runs | Blocking |
 |-----|------|----------|
 | `build` | `go build ./...` (+ `web` build from Phase 11) | yes |
 | `lint` | `golangci-lint run` (one command: the linters, the `govet` checks, and the `gofumpt` check) | yes |
 | `unit` | `go test -race -short ./...` | yes |
+| `docs-check` | `make docs-check` | yes |
 | `integration` | `go test -race -tags=integration ./test/...` with Postgres + Redis services | yes |
 | `sdk-compat` | Official OpenAI SDK scripts against a running gateway (Phase 2+) | yes |
 | `security` | `govulncheck`, `gitleaks`, Trivy image scan | yes (high/critical) |

@@ -303,7 +303,8 @@ security headers are present; CORS emits nothing by default.
 **Description.** Jobs: `build`, `lint`, `unit` (`-race`), `security` (`govulncheck`,
 `gitleaks`), `docs-check`, `coverage`. Integration and SDK jobs are added by their phases.
 **Dependencies.** IR-010, IR-004.
-**Files.** `.github/workflows/ci.yml`, `.github/workflows/security.yml`.
+**Files.** `.github/workflows/ci.yml`, `.github/workflows/security.yml`, `Makefile`,
+`tools/covercheck/` (enforce the existing coverage floors), verification documentation.
 **Notes.** CI must run the same commands as the Makefile so "green locally, red in CI" can only
 mean an environment difference — never a lint-config difference. Pin action versions by SHA.
 **Tests.** The workflow itself, verified on a branch.

@@ -10,6 +10,8 @@
 # Pinned deliberately. A floating linter version turns an unrelated commit red the day the
 # linter adds a check — docs/operations/troubleshooting.md calls this out as version drift.
 GOLANGCI_LINT_VERSION := v2.13.2
+GOVULNCHECK_VERSION := v1.7.0
+GITLEAKS_VERSION := v8.30.1
 
 GO ?= go
 
@@ -21,6 +23,8 @@ ifeq ($(strip $(GOBIN)),)
 GOBIN := $(shell $(GO) env GOPATH)/bin
 endif
 GOLANGCI_LINT := $(GOBIN)/golangci-lint
+GOVULNCHECK := $(GOBIN)/govulncheck
+GITLEAKS := $(GOBIN)/gitleaks
 
 BIN_DIR := bin
 COVERAGE_PROFILE := coverage.out
@@ -35,7 +39,7 @@ BUILD_DATE ?= $(shell git show -s --format=%cI HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.buildDate=$(BUILD_DATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt docs-check run cover tools clean
+.PHONY: help build test lint fmt docs-check run cover coverage-check security security-tools tools clean
 
 help:
 	@echo "InferRoute:"
@@ -46,6 +50,8 @@ help:
 	@echo "  make docs-check  documentation links, anchors, task IDs, and test-matrix IDs"
 	@echo "  make run         run the gateway from source"
 	@echo "  make cover       coverage profile, total, and $(COVERAGE_HTML)"
+	@echo "  make coverage-check  verify existing coverage.out against documented floors"
+	@echo "  make security    pinned vulnerability and Git-history secret scans"
 	@echo "  make tools       install the pinned golangci-lint $(GOLANGCI_LINT_VERSION) into $(GOBIN)"
 	@echo "  make clean       remove build and coverage artifacts"
 	@echo
@@ -85,7 +91,19 @@ cover:
 	$(GO) test -race -covermode=atomic -coverprofile=$(COVERAGE_PROFILE) ./...
 	$(GO) tool cover -func=$(COVERAGE_PROFILE) | tail -n 1
 	$(GO) tool cover -html=$(COVERAGE_PROFILE) -o $(COVERAGE_HTML)
+	$(MAKE) coverage-check
 	@echo "coverage report: $(COVERAGE_HTML)"
+
+coverage-check:
+	$(GO) run ./tools/covercheck < $(COVERAGE_PROFILE)
+
+security: security-tools
+	$(GOVULNCHECK) ./...
+	$(GITLEAKS) git . --redact --no-banner
+
+security-tools:
+	$(GO) install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+	$(GO) install github.com/zricethezav/gitleaks/v8@$(GITLEAKS_VERSION)
 
 tools:
 	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)

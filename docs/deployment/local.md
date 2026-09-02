@@ -216,6 +216,8 @@ make tools            # install the pinned golangci-lint into $(go env GOBIN)
 
 ```bash
 make docs-check       # documentation: relative links, anchors, task IDs, test-matrix IDs
+make security         # pinned govulncheck and Git-history Gitleaks scans
+make coverage-check   # enforce floors on an existing coverage.out (also part of make cover)
 ```
 
 ```bash

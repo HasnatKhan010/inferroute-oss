@@ -11,7 +11,7 @@ An OpenAI-compatible AI inference gateway and model router.
 > What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
 > contract, the deployment and operations guides, the decision records, and a decomposed
-> implementation plan with 100+ tracked tasks — plus a Go module whose layering is enforced by lint
+> implementation plan with tracked tasks — plus a Go module whose layering is enforced by lint
 > rather than by review.
 >
 > This section is updated as phases land. Anything not listed under
@@ -39,6 +39,9 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Repository under version control, licensed, with PR/issue templates | **Complete** (Phase 0, IR-002) |
 | Go module, package layout, build/test/lint entry points | **Complete** (Phase 1, IR-010) |
 | Module boundaries enforced by `depguard`, not by review | **Complete** (Phase 1, IR-010) |
+| Documentation links, task IDs, and test references checked automatically | **Complete** (Phase 0, IR-004) |
+| Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
+| GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Everything else — including serving a single request | **Not implemented** |
 
 ```
@@ -66,9 +69,10 @@ The toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo)
 than by trusting an installer's exit code. The verified versions and the commands used are in
 [docs/deployment/local.md §1](docs/deployment/local.md).
 
-There is **no remote and no CI yet** (GitHub Actions is IR-021), so nothing automatically enforces
-lint, tests, or the documentation check. `CODEOWNERS` exists but names a placeholder owner and
-therefore enforces no review — see [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (KI-007).
+The repository is hosted at [HasnatKhan010/inferroute](https://github.com/HasnatKhan010/inferroute).
+`CODEOWNERS` names the project owner; branch protection is not enabled. IR-021 adds automatic
+verification for pushes and pull requests. The Windows Go executable-cleanup issue remains
+tracked as KI-008/IR-023 in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 None of this means the product works. There is no HTTP server, no provider adapter, no router, no
 database, and no authentication. What has been built is the floor those are built on.
@@ -79,7 +83,7 @@ Phases and their acceptance criteria are in [docs/ROADMAP.md](docs/ROADMAP.md). 
 
 | Phase | Scope |
 |-------|-------|
-| 0 | Documentation and architecture — **complete** |
+| 0 | Documentation baseline complete; provider, configuration, estimation, and retention decisions remain |
 | 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` ◐ |
 | 2 | Provider abstraction, contract test suite, first two adapters, real completions |
 | 3 | Model registry, aliases, capabilities, hot-reloadable configuration |
@@ -133,6 +137,7 @@ make test       # unit tests: -race -short, order shuffled
 make lint       # golangci-lint: the linters, the govet checks, and the gofumpt check
 make cover      # coverage profile, printed total, and coverage.html
 make docs-check # documentation: relative links, anchors, task IDs, test-matrix IDs
+make security   # pinned vulnerability and Git-history secret scans
 ```
 
 `make run` starts the gateway from source and **exits 1**, by design, until the HTTP listeners land

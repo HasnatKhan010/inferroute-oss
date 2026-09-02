@@ -345,8 +345,26 @@ go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
 | Slow first request after startup | Cold connection pools and registry load | Expected; `/ready` reports when warm |
 | `go`/`docker`/`make: command not found` right after installing them | The shell was open before the installer appended to `PATH` | Open a new shell. See the note in §1 |
 | `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1` | No C compiler on `PATH` | Install a MinGW-w64 toolchain and add its `bin` to `PATH` (§1). If `gcc --version` works but `gcc` cannot link (`cannot find -lkernel32`), the extraction was incomplete — re-extract |
-| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** Something (typically real-time antivirus) still holds the freshly-executed `-race` test binary when `go` removes its build directory. Not a test failure — see KI-008 | Re-run. To stop it recurring, exclude `go env GOTMPDIR` and `go env GOCACHE` from real-time scanning |
+| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** A sharing violation prevents temporary executable deletion; the lock owner is unconfirmed. Reproduced with and without `-race` (KI-008) | Diagnose as described below; do not retry until green or exclude broad temporary/cache directories from scanning |
 | Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
+
+### Windows executable cleanup investigation (IR-023)
+
+On 2026-09-02, ordinary `make test` printed `ok` for both tested packages, then exited 2
+because Go could not delete `docscheck.test.exe`. A targeted run without `-race` also hit
+this cleanup error, so the race detector is not a necessary trigger.
+
+`GOFLAGS=-work make test cover lint build` passed with race detection still enabled.
+Go printed its `WORK` directories and retained them, isolating deletion as the failing step.
+This flag is for diagnosis only: it leaves build artifacts behind, and is not set in the
+Makefile, the persistent environment, or CI. The successful diagnostic run does not satisfy
+IR-023's requirement for 20 consecutive ordinary `make test` runs.
+
+The installed Go 1.27.0 source in `src/cmd/internal/robustio/` already retries Windows sharing
+violations for up to two seconds. Adding another test retry loop would hide failures.
+Windows reports both Defender and Avast installations, but that does not prove either owns
+the handle. The next step is to capture the failing file's handle/filter activity and test
+a fix for the identified cause. No antivirus exclusions or security-setting changes were made.
 
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
 

@@ -275,3 +275,10 @@ GROUP BY 1, 2 ORDER BY 3 DESC;
 ```bash
 redis-cli --scan --pattern 'ir:cb:*' | xargs -I{} redis-cli hgetall {}
 ```
+
+## 12. Windows tests pass but Go exits with a sharing violation
+
+See the recorded [IR-023 investigation](../deployment/local.md#windows-executable-cleanup-investigation-ir-023).
+Distinguish test failures from Go failing to delete its temporary executable after tests finish.
+Retaining the work directory can isolate cleanup, but does not prove a fix. Keep the race
+detector enabled and capture the lock owner before changing settings; do not rerun until green.

@@ -35,18 +35,19 @@ BUILD_DATE ?= $(shell git show -s --format=%cI HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.buildDate=$(BUILD_DATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt run cover tools clean
+.PHONY: help build test lint fmt docs-check run cover tools clean
 
 help:
 	@echo "InferRoute:"
-	@echo "  make build    compile ./cmd/... into ./$(BIN_DIR), stamped with version and commit"
-	@echo "  make test     unit tests: -race -short, order shuffled"
-	@echo "  make lint     golangci-lint (includes go vet) and the gofumpt format check"
-	@echo "  make fmt      apply gofumpt"
-	@echo "  make run      run the gateway from source"
-	@echo "  make cover    coverage profile, total, and $(COVERAGE_HTML)"
-	@echo "  make tools    install the pinned golangci-lint $(GOLANGCI_LINT_VERSION) into $(GOBIN)"
-	@echo "  make clean    remove build and coverage artifacts"
+	@echo "  make build       compile ./cmd/... into ./$(BIN_DIR), stamped with version and commit"
+	@echo "  make test        unit tests: -race -short, order shuffled"
+	@echo "  make lint        golangci-lint (includes go vet) and the gofumpt format check"
+	@echo "  make fmt         apply gofumpt"
+	@echo "  make docs-check  documentation links, anchors, task IDs, and test-matrix IDs"
+	@echo "  make run         run the gateway from source"
+	@echo "  make cover       coverage profile, total, and $(COVERAGE_HTML)"
+	@echo "  make tools       install the pinned golangci-lint $(GOLANGCI_LINT_VERSION) into $(GOBIN)"
+	@echo "  make clean       remove build and coverage artifacts"
 	@echo
 	@echo "Note: 'make run' exits non-zero until the HTTP listeners land (IR-013). A process"
 	@echo "that exits 0 without serving would look healthy to a supervisor."
@@ -68,6 +69,12 @@ lint: tools
 
 fmt: tools
 	$(GOLANGCI_LINT) fmt
+
+# The checker is a repository tool rather than a shipped binary, so it runs from source:
+# `go run` keeps the pinned Go toolchain as the only prerequisite, and there is no stale
+# copy in $(BIN_DIR) to explain away when it disagrees with the tree.
+docs-check:
+	$(GO) run ./tools/docscheck
 
 run:
 	$(GO) run ./cmd/gateway

@@ -132,6 +132,7 @@ make build      # -> ./bin/gateway, stamped with version, commit, and commit dat
 make test       # unit tests: -race -short, order shuffled
 make lint       # golangci-lint: the linters, the govet checks, and the gofumpt check
 make cover      # coverage profile, printed total, and coverage.html
+make docs-check # documentation: relative links, anchors, task IDs, test-matrix IDs
 ```
 
 `make run` starts the gateway from source and **exits 1**, by design, until the HTTP listeners land

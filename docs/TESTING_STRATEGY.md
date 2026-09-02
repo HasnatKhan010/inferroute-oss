@@ -177,6 +177,19 @@ make lint              # golangci-lint run: linters + govet checks + gofumpt che
 make cover             # coverage profile, printed total, and coverage.html
 ```
 
+```bash
+make docs-check        # documentation: links, anchors, task IDs, test-matrix IDs
+```
+
+`make docs-check` validates relative inline Markdown links and heading anchors across repository
+Markdown files (excluding generated, dependency, and fixture directories). It cross-checks task
+definitions between the plan and status tables, and checks test IDs such as `A-01` in the plan's
+Tests fields and the status table's Verification column against
+[testing/test-matrix.md](testing/test-matrix.md), including every member of a test ID range.
+Test prefixes come from the matrix; other identifier families are ignored. Reference-style links,
+full CommonMark parsing, external URLs, and repeated contract values are not checked. The last
+category is tracked as IR-024 (KI-005).
+
 `make test` and `make cover` pass `-race`, which requires cgo and therefore a C compiler
 ([deployment/local.md §1](deployment/local.md)).
 

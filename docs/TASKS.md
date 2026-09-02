@@ -41,7 +41,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-001 | 0 | Provision the development toolchain (Go ≥1.23, Docker+Compose, make) | DONE | — | Installed via `winget --source winget`. Acceptance commands: `go version` → `go1.27.0 windows/amd64`; `docker compose version` → `v5.4.0`; `make --version` → `GNU Make 4.4.1`. Confirmed `git 2.55.0.windows.3`, `node v24.18.0` (≥20), `npm 11.16.0`. Engine verified by execution, not version strings: `docker version` → client/server `29.7.2`, API 1.55, server `linux/amd64`; `docker run --rm hello-world` pulled from the registry and ran; `docker compose up --exit-code-from probe` started an `alpine:3` service, captured its stdout, and removed its network, rc=0; `wsl --list --verbose` → `docker-desktop` Running v2. Go verified end to end: compiles, runs, `go vet` clean, `proxy.golang.org`+`sum.golang.org` reachable over TLS. Versions recorded in `deployment/local.md §1`; KI-001 closed. `psql`/`redis-cli`/k6 not installed — optional (container-shipped clients; k6 is Phase 12) |
 | IR-002 | 0 | Initialize the repository (git, ignore/attributes, LICENSE, templates) | DONE | IR-001 | `git init -b main`; 54 files committed as `84d818a`. (1) `git status --porcelain` → no output, working tree clean. (2) `git check-ignore -q .env` → rc=0, matched by `.gitignore:12`; `.env.local`, `.env.production`, `*.pem`, `bin/`, `node_modules/`, `coverage.out` also ignored; `.env.example`, `.golangci.yml`, `go.sum`, `test/load/RESULTS.md` → rc=1, i.e. committable (negation verified on exit code, not on `-v` output). (3) CRLF/LF: `git ls-files --eol` → `i/lf w/lf` for all 54 files; no committed blob contains a CR byte; a deliberately CRLF-authored file was normalized to LF in the index on `git add`. LICENSE is the canonical Apache-2.0 text (11 358 bytes, sha256 `cfc7749b…3d30`) per ADR-0012. KI-002 closed. **`CODEOWNERS` is inert** — placeholder owner, tracked as KI-007/IR-009 |
 | IR-003 | 0 | Author the engineering documentation baseline | DONE | — | 45 documents present (`docs/**` + `AGENTS.md`, `CLAUDE.md`, `README.md`); every file in `README.md#documentation` exists and is non-placeholder; all internal links resolve (checked by script, 2026-09-01 — automated check is IR-004, see KI-005) |
-| IR-004 | 0 | Documentation consistency tooling (`make docs-check`) | PLANNED | IR-001, IR-003 | `make docs-check` passes; a deliberately broken link fails it |
+| IR-004 | 0 | Documentation consistency tooling (`make docs-check`) | DONE | IR-001, IR-003 | 2026-09-02: `make docs-check` passes (49 documents, 351 relative links, 92 tasks, 390 test references); an injected missing-document link exits 2 and names its file/line, then passes after removal. Unit fixtures cover duplicate/orphan IDs, missing dependencies, absent test IDs and range members. `GOFLAGS=-work make test cover lint build` passes with the race detector; checker coverage 91.6%, overall 91.1%, lint 0 issues. `govulncheck` v1.7.0 clean; Gitleaks v8.30.1 clean on source/history using the exact placeholder allowance, a synthetic key is rejected. Windows cleanup remains KI-008/IR-023; `-work` is diagnostic only, not its fix. CI wiring remains IR-021. |
 | IR-005 | 0 | Decide the first two provider adapters (Q1) → ADR-0009 | BLOCKED | IR-003 | **Blocked: requires the provider choice and test credentials from the project owner.** ADR-0009 status `Accepted` |
 | IR-006 | 0 | Decide configuration authority: file vs. database (Q2) → ADR-0010 | PLANNED | IR-003 | ADR-0010 accepted; Phase 3 and 7 scopes updated to match |
 | IR-007 | 0 | Decide the token estimation approach (Q3) → ADR-0011 | PLANNED | IR-003 | ADR-0011 accepted with a stated error bound and the labeling rule |
@@ -66,6 +66,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-021 | 1 | GitHub Actions CI (build, lint, unit `-race`, security, docs, coverage) | PLANNED | IR-010, IR-004 | CI green on clean clone; injected lint error / failing test / fake secret each fail |
 | IR-022 | 1 | Test-only fake provider and in-process integration harness | PLANNED | IR-017, IR-018, IR-019 | `make test` runs integration with no network; fake provider refused in production config |
 | IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | PLANNED | IR-010 | 20 consecutive `make test` runs exit 0 on the Windows reference machine; the fix is documented in `deployment/local.md §11` rather than a retry loop in the Makefile |
+| IR-024 | 1 | Cross-document contract value consistency (KI-005) | PLANNED | IR-004 | Conflicting port and reliability default fail `make docs-check` with both source locations |
 
 ## Phase 2 — Provider Abstraction
 
@@ -194,9 +195,11 @@ Tasks whose dependencies are satisfied, in the order they should be taken:
 1. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
    now prevents rework in Phases 3, 7, and 8.
 2. **IR-009** — repository conventions. Also sets the real `CODEOWNERS` owner (KI-007).
-3. **IR-010** — bootstrap the Go module, layout, Makefile, and lint config. First code task.
-4. **IR-004** — documentation consistency tooling, once IR-010 has created the Makefile it hangs
-   off.
+3. **IR-023** — diagnose Windows executable cleanup failures; the race-test checks remain enabled.
+4. **IR-011 and IR-021** — configuration and CI; their task dependencies are satisfied.
+5. **IR-024** — cross-document value checking after the completed IR-004 link/identifier checks.
+
+**IR-010 and IR-004 are `DONE`.** Continue from their implementations; do not recreate them.
 
 **IR-001 and IR-002 are `DONE`** — the toolchain is installed and verified and the repository is
 under version control, so from here on every acceptance criterion is checkable by execution and

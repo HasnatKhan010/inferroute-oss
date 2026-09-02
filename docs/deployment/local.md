@@ -215,6 +215,10 @@ make tools            # install the pinned golangci-lint into $(go env GOBIN)
 ```
 
 ```bash
+make docs-check       # documentation: relative links, anchors, task IDs, test-matrix IDs
+```
+
+```bash
 make clean            # remove ./bin and the coverage artifacts
 ```
 
@@ -227,6 +231,13 @@ Two notes on these:
   second way to run the same check — and the two would eventually disagree about the version.
 - `make cover` writes `coverage.html` rather than opening a browser, so it behaves identically on
   a developer machine and in CI.
+- `make docs-check` runs `go run ./tools/docscheck`, so the pinned Go toolchain is its only
+  prerequisite and there is no stale binary in `./bin` to explain away when it disagrees with the
+  tree. It reads repository Markdown except generated, dependency, and fixture directories, and fails on
+  a broken relative link, a link to a heading that does not exist, a duplicate or orphaned `IR-###`,
+  a dependency on an `IR-###` that no row defines, or a test ID in plan Tests fields or status
+  Verification cells missing from [../testing/test-matrix.md](../testing/test-matrix.md).
+  The supported syntax and limitations are in [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md).
 
 ### 6.2 Arrive with the task that needs them
 
@@ -235,7 +246,6 @@ same change.
 
 | Command | Purpose | Task |
 |---------|---------|------|
-| `make docs-check` | link check + verify `docs/TASKS.md` ID uniqueness | IR-004 |
 | `make test-integration` | brings up Postgres + Redis, runs `-tags=integration` | IR-022 |
 | `make migrate-up` | apply migrations | IR-080 |
 | `make migrate-status` | show applied and pending migrations | IR-080 |

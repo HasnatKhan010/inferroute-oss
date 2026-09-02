@@ -76,7 +76,9 @@ reader can answer the six questions in `ROADMAP.md` Phase 0 acceptance from the 
 missing task IDs across `IMPLEMENTATION_PLAN.md`/`TASKS.md`, a `TASKS.md` row with no plan
 entry, and test-matrix IDs referenced but absent.
 **Dependencies.** IR-001, IR-003.
-**Files.** `Makefile`, `tools/docscheck/` (small Go program — no new dependency).
+**Files.** `Makefile`, `tools/docscheck/` (small Go program — no new dependency),
+`.gitleaks.toml` (exact existing example allowance needed by the security verification gate,
+recorded in D-60; no scanner rule disabled).
 **Notes.** Cheap to build, and it prevents exactly the drift that makes documentation
 untrustworthy. Wire it into CI in IR-021. Phase 11–15 tasks (IR-120–IR-160) are represented as
 table rows in the coarse section below, **not** as `### IR-###` headings — that is deliberate
@@ -320,6 +322,35 @@ true rather than aspirational.
 fake provider cannot be enabled in production.
 **Acceptance.** `make test` runs the integration suite in-process with no network; a production
 config enabling the fake provider fails startup.
+
+### IR-023 — Deterministic `-race` test runs on Windows
+**Description.** Remove the intermittent failure recorded as KI-008: with `-race`, roughly one
+run in four exits 1 *after* every test has reported `ok`, with
+`go: unlinkat …\<pkg>.test.exe: The process cannot access the file because it is being used by
+another process`.
+**Dependencies.** IR-010.
+**Files.** `docs/deployment/local.md`, `docs/operations/troubleshooting.md`, and — only if the
+cause is ours rather than the toolchain's — the `Makefile`.
+**Notes.** Diagnose before changing anything. The candidates are a virus scanner holding a handle
+on a freshly linked `.test.exe`, `GOTMPDIR` on a volume that releases handles late, and the build
+cache. A retry loop around `go test` is explicitly **not** the fix: it would hide the first real
+failure that follows, which is the same defect class as a green CI run that tested nothing.
+**Tests.** None to add — this is a toolchain defect, not a behavior of ours. The evidence is the
+repeated run in the acceptance criterion.
+**Acceptance.** 20 consecutive `make test` runs exit 0 on the Windows reference machine, and the
+cause and the fix are recorded in `deployment/local.md §11`.
+
+### IR-024 — Cross-document contract value consistency
+**Description.** Extend the documentation checker to detect conflicting documented ports,
+environment variable names, metric names, error codes, and reliability defaults (KI-005).
+**Dependencies.** IR-004.
+**Files.** `tools/docscheck/`, the affected contract documents.
+**Notes.** Define authoritative value locations before implementing comparisons. IR-004 checks
+links and identifiers only; it must not claim to validate repeated contract values.
+**Tests.** Fixtures with a conflicting value fail; consistent values and explicitly planned
+features pass without requiring implementation.
+**Acceptance.** `make docs-check` detects a deliberately conflicting port and reliability default,
+with a diagnostic naming both the authoritative value and the conflicting document.
 
 ---
 

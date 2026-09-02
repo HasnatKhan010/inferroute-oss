@@ -1,0 +1,9 @@
+title = "InferRoute secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Literal truncated SDK example, not a credential (D-60)"
+targetRules = ["generic-api-key"]
+regexes = ['''^ir_sk_live_a1b2c3d4_\.\.\.$''']

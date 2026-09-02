@@ -26,6 +26,15 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Documentation consistency is now machine-checked (IR-004): `make docs-check` reads repository
+  Markdown files except generated, dependency, and fixture directories, and fails on a broken relative
+  link, a link to a heading that does not exist, an `IR-###` that is duplicated or that appears in
+  only one of `TASKS.md`/`IMPLEMENTATION_PLAN.md`, a dependency on a task ID no row defines, or a
+  test ID in plan Tests fields or status Verification cells absent from `testing/test-matrix.md`,
+  including members inside ranges. Anchors support the heading syntax used here; code fences and inline code spans are excluded so an example link in a
+  fenced block is not mistaken for a real one. The checker is a Go program in `tools/docscheck`
+  with no third-party dependency; the Go toolchain is its only prerequisite. Cross-document
+  *values* (ports, env names, metric names, error codes) remain unchecked under KI-005/IR-024.
 - Go module and repository skeleton (IR-010): the tree now builds and tests. `make build` produces
   `bin/gateway`, stamped with the version, the short commit, and the commit date, and
   `gateway -version` prints all three plus the Go and platform strings. `make test`, `make lint`,

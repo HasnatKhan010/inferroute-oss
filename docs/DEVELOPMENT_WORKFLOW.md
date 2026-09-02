@@ -107,6 +107,22 @@ Rules:
   obvious placeholders.
 - Rewriting history on a shared branch is forbidden.
 
+### Solo contributor workflow
+
+The project owner and sole contributor is **Hasnat Khan (`@HasnatKhan010`)**, as requested by
+the owner on 2026-09-02. New local commits use the existing identity
+`Hasnat Khan <hk5610504@gmail.com>`. Automation must not add bot authors or `Co-authored-by`
+trailers. Existing history is preserved; attribution is never rewritten to hide another author.
+
+For each completed task, review the diff and verification evidence, commit on its task branch,
+push it, open a PR, and merge only after the applicable checks pass. The owner performs the review
+in this solo workflow; do not invent an independent approval. Check `TASKS.md` before starting the
+next task. A phase release still requires every phase task and phase acceptance check (§9).
+
+`CODEOWNERS` records ownership; it does not activate branch protection. On 2026-09-02 the repository
+API reported that `main` was not protected. No protection settings were changed by IR-009.
+CI is added in IR-021; until it exists, record the local checks and state that CI was unavailable.
+
 ## 5. Pull requests
 
 A PR contains: the task ID, the [Definition of Done](DEFINITION_OF_DONE.md) checklist honestly

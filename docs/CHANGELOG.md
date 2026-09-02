@@ -26,6 +26,11 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Repository conventions and ownership (IR-009): Hasnat Khan (`@HasnatKhan010`) is the sole
+  contributor; task branches, owner-attributed commits, verification, and per-task pushes are
+  documented. `CODEOWNERS` names the real owner and the PR checklist groups the Definition of
+  Done into six review sections. Branch protection is not enabled by this documentation.
+
 - Documentation consistency is now machine-checked (IR-004): `make docs-check` reads repository
   Markdown files except generated, dependency, and fixture directories, and fails on a broken relative
   link, a link to a heading that does not exist, an `IR-###` that is duplicated or that appears in

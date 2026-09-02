@@ -145,11 +145,13 @@ names who runs it and how failure is detected.
 subject + `IR-###` reference), PR checklist mirroring the Definition of Done, review
 expectations.
 **Dependencies.** IR-002, IR-003.
-**Files.** `docs/DEVELOPMENT_WORKFLOW.md`, `.github/pull_request_template.md`.
+**Files.** `docs/DEVELOPMENT_WORKFLOW.md`, `.github/pull_request_template.md`, `CODEOWNERS`,
+`README.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`.
 **Notes.** The checklist must be short enough to be used honestly. A 30-item checklist gets
 tick-boxed without reading.
 **Acceptance.** The PR template contains the Definition-of-Done items; the workflow document
-states the branch/commit conventions.
+states the branch/commit conventions. Ownership uses the authenticated project owner's handle;
+the solo contributor and per-task push workflow follows the owner's 2026-09-02 instruction.
 
 ---
 

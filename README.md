@@ -206,6 +206,10 @@ setup, including the versions verified on the reference machine, is in
 
 ## Contributing
 
+InferRoute is maintained by **Hasnat Khan ([@HasnatKhan010](https://github.com/HasnatKhan010))**
+as a solo contributor project. Completed tasks are verified, committed under the owner's identity,
+and pushed individually; see [the contribution workflow](docs/DEVELOPMENT_WORKFLOW.md#solo-contributor-workflow).
+
 Read [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) before making any change. In short: find your
 task ID in [docs/TASKS.md](docs/TASKS.md), search the repository before creating anything, stay in
 scope, verify by running it, and update the documentation in the same change.

@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- CI verification (IR-021): SHA-pinned GitHub Actions run the shared build, lint, race-test,
+  documentation, security, and coverage targets. Scanner versions are pinned in the Makefile.
+  Coverage now enforces the documented overall and critical-package floors and uploads reports.
+
 - Repository conventions and ownership (IR-009): Hasnat Khan (`@HasnatKhan010`) is the sole
   contributor; task branches, owner-attributed commits, verification, and per-task pushes are
   documented. `CODEOWNERS` names the real owner and the PR checklist groups the Definition of
@@ -86,14 +90,13 @@ complete and the production deployment has been validated per
 - Apart from that entry point, there is no application code. Phases 1–15 add it; `ROADMAP.md` is
   the order.
 - `go test -race` requires cgo and therefore a C compiler. On Windows it also fails intermittently
-  **after** all tests pass, when antivirus holds the test binary the toolchain is trying to delete
+  **after** all tests pass, when an unidentified holder locks the temporary executable
   (KI-008, IR-023).
 - `psql`, `redis-cli`, and k6 are not installed. They are optional — the Postgres and Redis
   containers ship their own clients, and k6 is not needed before Phase 12.
-- The repository is under version control as of IR-002, but has **no remote and no CI**. GitHub
-  Actions arrives in IR-021, so nothing currently enforces lint, tests, or the docs check.
-- `CODEOWNERS` names a placeholder owner and is therefore inert — it enforces no review (KI-007,
-  IR-009). No copyright holder is recorded.
+- The repository is hosted on GitHub; IR-021 adds automated verification. Branch protection has
+  not been configured. `CODEOWNERS` names the real owner (IR-009); a legal copyright-holder
+  declaration remains absent (AL-13).
 - Three decisions remain open and block Phases 2, 3/7, and 8: initial provider adapters,
   configuration authority, and token estimation (KI-003).
 - No operational procedure, metric name, query, or performance target in these documents has been

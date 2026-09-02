@@ -120,12 +120,14 @@ real alternative.
 | D-53 | Liveness (`/health`) checks nothing but the process | A dependency-checking liveness probe converts a partial outage into a total one by restarting healthy instances | Deep health checks |
 | D-54 | `requests.cost_usd` (client-attributable) and `SUM(request_usage.cost_usd)` (all attempts) are both kept and expected to differ | The difference *is* retry/fallback waste, which is worth measuring | A single cost figure |
 
-### 2.6 Repository verification
+### 2.7 Repository verification
 
 | # | Decision | Reason | Alternative rejected |
 |---|----------|--------|---------------------|
 | D-60 | Gitleaks inherits all default rules and allows only the exact truncated SDK example `ir_sk_live_a1b2c3d4_...` for the generic API-key rule | IR-004 verification found this literal placeholder in existing documentation history; it cannot authenticate | Ignoring a whole file, commit, or key prefix would hide real credentials |
 | D-61 | Hasnat Khan (`@HasnatKhan010`) is the sole contributor; completed tasks are pushed individually with owner attribution and no automation co-author trailers | Explicit owner instruction on 2026-09-02; authenticated GitHub login and existing Git identity agree | Bot attribution or an invented second reviewer; rewriting historical authorship |
+| D-62 | CI uses SHA-pinned actions, Go 1.27.0, read-only repository permissions, and the same Makefile targets as local verification; security tools are pinned there to govulncheck v1.7.0 and Gitleaks v8.30.1 | IR-021 makes existing checks reproducible without exposing write credentials to pull requests | Floating action/tool versions and separate CI-only checks |
+| D-63 | Coverage checks use the Go statement profile: at least 80% overall and 90% for each package within router, reliability, provider, auth, and usage; no-statement packages do not invent coverage | Enforces the existing testing policy with one local/CI command; malformed or empty profiles fail | Rounded report percentages or unchecked uploaded reports |
 
 ## 3. Decisions deliberately deferred
 

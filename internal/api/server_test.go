@@ -406,6 +406,14 @@ func TestPublicRouterNilReadiness(t *testing.T) {
 		recorder.Header().Get("Content-Type") != "application/json" || recorder.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("nil readiness: status=%d headers=%v body=%s", recorder.Code, recorder.Header(), recorder.Body.String())
 	}
+	server := httptest.NewServer(NewPublicRouter(nil))
+	defer server.Close()
+	got := getURL(server.URL + "/ready")
+	if got.err != nil || got.status != http.StatusServiceUnavailable || got.body != recorder.Body.String() ||
+		got.header.Get("Content-Type") != recorder.Header().Get("Content-Type") || got.header.Get("Cache-Control") != recorder.Header().Get("Cache-Control") {
+		t.Fatalf("live nil readiness: status=%d error=%v headers=%v body=%s", got.status, got.err, got.header, got.body)
+	}
+	t.Logf("live nil readiness: HTTP %d, Content-Type=%s, Cache-Control=%s, body=%s", got.status, got.header.Get("Content-Type"), got.header.Get("Cache-Control"), got.body)
 }
 
 func TestServerValidationAndTransportLimits(t *testing.T) {

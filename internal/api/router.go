@@ -10,13 +10,14 @@ import (
 
 // NewPublicRouter exposes the bootstrap readiness gate. Application endpoints
 // are registered by their owning tasks; the default is an ordinary stdlib 404.
+// A missing readiness gate fails closed; server construction still requires one.
 func NewPublicRouter(readiness *observability.Readiness) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		status, body := http.StatusServiceUnavailable, "{\"status\":\"not_ready\"}\n"
-		if readiness.Ready() {
+		if readiness != nil && readiness.Ready() {
 			status, body = http.StatusOK, "{\"status\":\"ready\"}\n"
 		}
 		w.WriteHeader(status)

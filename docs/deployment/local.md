@@ -441,6 +441,19 @@ Windows reports both Defender and Avast installations, but that does not prove e
 the handle. The next step is to capture the failing file's handle/filter activity and test
 a fix for the identified cause. No antivirus exclusions or security-setting changes were made.
 
+### Windows loopback investigation (IR-026)
+
+On 2026-09-03, focused `go test -work -race -v -timeout 45s ./internal/api` passed, while
+full-suite and `GOFLAGS="-work -p=1" make test` runs timed out on localhost HTTP requests.
+Handler-entry checks now report the actual client error instead of waiting indefinitely.
+This is KI-010, separate from temporary-file cleanup. Linux CI on the same code passes
+unit/race tests, real SIGTERM subprocess tests and coverage (API 92.0%, overall 93.3%).
+
+Avast `detections.log` records analysis of `bin/gateway.exe` at 08:44:47 UTC, and
+`StreamFilter.log` records inspection of the oversized-header test at 08:47:13 UTC.
+These establish scanner involvement, not the cause of the stall. No scanner settings changed.
+The real Windows gateway's `/ready`, `/metrics` and opt-in profiling were verified after startup.
+
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
 
 ## 12. Local hygiene rules

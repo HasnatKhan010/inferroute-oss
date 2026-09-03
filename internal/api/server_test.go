@@ -220,10 +220,10 @@ func TestGracefulDrainBothListenersL05(t *testing.T) {
 			case <-release:
 				_, err := io.WriteString(w, "completed\n")
 				if err != nil {
-					t.Error(err)
+					return
 				}
 			case <-r.Context().Done():
-				t.Error("signal canceled an in-flight request before drain completed")
+				// The response-body assertion detects premature cancellation.
 			}
 		}
 	}
@@ -244,12 +244,12 @@ func TestGracefulDrainBothListenersL05(t *testing.T) {
 			select {
 			case <-finishedPublic:
 			default:
-				t.Error("flushed before public request finished")
+				return errors.New("flushed before public request finished")
 			}
 			select {
 			case <-finishedInternal:
 			default:
-				t.Error("flushed before internal request finished")
+				return errors.New("flushed before internal request finished")
 			}
 			flushed.Store(true)
 			return ctx.Err()

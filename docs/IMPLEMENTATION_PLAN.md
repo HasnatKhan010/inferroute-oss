@@ -393,6 +393,18 @@ before changing it. Do not suppress `govulncheck` or hand-copy an unmaintained d
 **Acceptance.** Advisory removed from the dependency graph, support contract documented and
 minimum-version build verified. Source: [Go advisory](https://pkg.go.dev/vuln/GO-2026-5024).
 
+### IR-026 — Diagnose Windows loopback test timeouts
+**Description.** Isolate KI-010: focused HTTP tests pass but native full-suite runs intermittently
+time out before handler entry, including with serialized package execution. This differs from
+IR-023's executable-cleanup failure.
+**Dependencies.** IR-013.
+**Files.** `docs/deployment/local.md`, diagnostic fixtures only if needed after isolation.
+**Notes.** Avast logs confirm executable analysis and loopback inspection, not causation.
+Compare raw TCP and HTTP behavior against an independent client; identify the responsible
+component before changing anything. No retries, blanket scanner exclusions or weaker limits.
+**Tests.** Minimal reproduction plus native full-suite race tests after a demonstrated fix.
+**Acceptance.** Cause and fix documented; ordinary native tests pass without masking failures.
+
 ## Phase 2 — Provider Abstraction
 
 ### IR-030 — Provider interfaces and normalized types

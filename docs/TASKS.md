@@ -68,6 +68,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-023 | 1 | Make `-race` test runs deterministic on Windows (KI-008) | IN_PROGRESS | IR-010 | 2026-09-02: reproduced cleanup failure after every package reported `ok`, and also without `-race`. `GOFLAGS=-work make test cover lint build` passes while retaining temporary directories, isolating the failing cleanup stage. Go 1.27.0 already retries sharing violations for up to two seconds; lock owner remains unidentified. No retry wrapper or antivirus exclusion added. Required 20 consecutive ordinary runs and a verified fix are NOT complete. |
 | IR-024 | 1 | Cross-document contract value consistency (KI-005) | PLANNED | IR-004 | Conflicting port and reliability default fail `make docs-check` with both source locations |
 | IR-025 | 1 | Resolve Windows dependency advisory and Go minimum compatibility (KI-009) | PLANNED | IR-013 | Record the compatibility decision; Windows/Linux vulnerability scans pass with the advisory removed and the supported minimum verified |
+| IR-026 | 1 | Diagnose Windows loopback test timeouts (KI-010) | PLANNED | IR-013 | Establish the cause with a minimal reproduction and verify native full-suite tests without retries or weakened checks |
 
 ## Phase 2 — Provider Abstraction
 

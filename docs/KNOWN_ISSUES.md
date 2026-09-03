@@ -36,6 +36,8 @@ Severity: **S1** breaks correctness, security, or billing · **S2** operationall
 
 | KI-009 | S3 | **Prometheus's Windows dependency includes an unreachable advisory.** `govulncheck -show verbose ./...` reports GO-2026-5024 in `golang.org/x/sys/windows` v0.35.0, but no call to its affected `NewNTUnicodeString` symbol; the scanner exits 0. | The fixed v0.44.0 requires Go 1.25, conflicting with the declared Go 1.23 minimum. Track the dependency/minimum-version decision before expanding Windows usage; do not suppress scanning. | IR-025 | Open |
 
+| KI-010 | S3 | **Windows localhost tests intermittently time out before reaching handlers.** IR-013 focused race tests pass, but multi-package runs and a serial-package diagnostic fail with request deadlines; Linux CI passes unchanged. | Native full-suite verification is unreliable. Avast logs confirm executable analysis and inspection of these loopback requests, but causation is not proven; no scanner or limit was disabled. | IR-026 | Open |
+
 ## 2. Accepted limitations
 
 Deliberate trade-offs. Each is a decision, not an oversight, and each is documented where it

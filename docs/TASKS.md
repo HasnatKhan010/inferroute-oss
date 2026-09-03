@@ -69,6 +69,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-024 | 1 | Cross-document contract value consistency (KI-005) | PLANNED | IR-004 | Conflicting port and reliability default fail `make docs-check` with both source locations |
 | IR-025 | 1 | Resolve Windows dependency advisory and Go minimum compatibility (KI-009) | PLANNED | IR-013 | Record the compatibility decision; Windows/Linux vulnerability scans pass with the advisory removed and the supported minimum verified |
 | IR-026 | 1 | Diagnose Windows loopback test timeouts (KI-010) | PLANNED | IR-013 | Establish the cause with a minimal reproduction and verify native full-suite tests without retries or weakened checks |
+| IR-027 | 1 | Return not-ready for a nil public-router readiness gate (KI-011) | IN_PROGRESS | IR-013 | PR #5 review follow-up: reproduce the handler panic, return 503 without creating another gate, and retain required server dependency validation |
 
 ## Phase 2 — Provider Abstraction
 

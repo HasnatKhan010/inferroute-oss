@@ -405,6 +405,18 @@ component before changing anything. No retries, blanket scanner exclusions or we
 **Tests.** Minimal reproduction plus native full-suite race tests after a demonstrated fix.
 **Acceptance.** Cause and fix documented; ordinary native tests pass without masking failures.
 
+### IR-027 — Nil public-router readiness fails closed
+**Description.** Address PR #5's nil-readiness handler panic (KI-011). Normal startup already
+supplies a gate; direct router callers must receive 503 when it is absent.
+**Dependencies.** IR-013.
+**Files.** `internal/api/router.go`, `internal/api/server_test.go`, API docs and task records.
+**Notes.** Check the supplied pointer before querying it. Do not create a second gate or weaken
+`NewServer` dependency validation. This changes no normal startup behavior.
+**Tests.** Commit a failing nil-router regression first; assert 503 JSON/no-store and retain a
+specific test rejecting a missing server readiness dependency. Run Linux race tests and lint.
+**Acceptance.** Missing readiness returns 503 without a panic; normal initialization/drain and
+required server validation still pass; PR checks are green.
+
 ## Phase 2 — Provider Abstraction
 
 ### IR-030 — Provider interfaces and normalized types

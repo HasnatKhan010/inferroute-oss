@@ -398,6 +398,16 @@ func TestStartupAndServeFailures(t *testing.T) {
 	})
 }
 
+func TestPublicRouterNilReadiness(t *testing.T) {
+	t.Parallel()
+	recorder := httptest.NewRecorder()
+	NewPublicRouter(nil).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusServiceUnavailable || recorder.Body.String() != "{\"status\":\"not_ready\"}\n" ||
+		recorder.Header().Get("Content-Type") != "application/json" || recorder.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("nil readiness: status=%d headers=%v body=%s", recorder.Code, recorder.Header(), recorder.Body.String())
+	}
+}
+
 func TestServerValidationAndTransportLimits(t *testing.T) {
 	t.Parallel()
 	deps, _ := testDeps(t)
@@ -407,6 +417,11 @@ func TestServerValidationAndTransportLimits(t *testing.T) {
 	}
 	if _, err := NewServer(&cfg, ServerDeps{}); err == nil {
 		t.Fatal("nil dependencies accepted")
+	}
+	missingReadiness := deps
+	missingReadiness.Readiness = nil
+	if _, err := NewServer(&cfg, missingReadiness); err == nil {
+		t.Fatal("nil readiness dependency accepted")
 	}
 	cfg.LogPrompts = true
 	if _, err := NewServer(&cfg, deps); err == nil {

@@ -130,7 +130,74 @@ docker compose --profile full up -d           # everything incl. web and the stu
 Precedence: **defaults → config file → environment → flags** (later wins). Secrets come only
 from the environment or `*_FILE`, never from the config file.
 
-`.env` for local work (git-ignored; `.env.example` is committed with placeholders only):
+### 4.1 Implemented runtime settings (IR-011)
+
+`gateway -check-config` validates and prints `configuration valid` without starting a listener.
+`-version` and `-help` work without reading configuration. Ordinary startup validates, then
+serves public and internal listeners. The binary does **not** auto-load `.env` files.
+Export environment variables or use a deployment tool's env-file support.
+
+`-config PATH` (or `INFERROUTE_CONFIG_FILE`) selects an optional YAML file; there is no default
+file. A supplied path must be nonempty and readable. A flag overrides the environment selector.
+YAML is a single flat mapping, at most 1 MiB. Unknown/duplicate keys, nested values, aliases,
+anchors, custom tags, nulls and multiple documents are rejected. List values are comma-separated
+strings, not YAML sequences. All supplied sources must parse; constraints apply to the final
+merged settings. Unknown flags fail; environment variables outside the table are not consumed.
+
+For each row, the environment name is `INFERROUTE_` plus the **uppercase YAML key**;
+the flag is `-` plus the key with underscores replaced by hyphens. For example,
+`log_level` → `INFERROUTE_LOG_LEVEL` → `-log-level`. Flags accept `-name=value` or
+`-name value`; booleans accept a bare flag for true and `-name=false` for false.
+Repeated flags use the last value. Positional arguments are refused.
+
+| YAML key | Default | Constraint / scope |
+|----------|---------|--------------------|
+| `env` | `development` | `development`, `test`, `production` |
+| `log_level` | `info` | `debug`, `info`, `warn`, `error` |
+| `log_format` | `json` | `json` or `text`; production requires `json` |
+| `http_addr` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets |
+| `metrics_addr` | `:9464` | Same address syntax; must differ from `http_addr`; keep private |
+| `request_timeout` | `120s` | Positive Go duration |
+| `shutdown_timeout` | `120s` | At least `request_timeout` (D-64) |
+| `max_body_bytes` | `4194304` | Positive 64-bit integer; enforcement is IR-020 |
+| `max_header_bytes` | `65536` | Positive platform integer; enforced by both HTTP servers |
+| `max_messages` | `512` | Positive platform integer; enforcement is IR-020 |
+| `max_tools` | `128` | Positive platform integer; enforcement is IR-020 |
+| `max_json_depth` | `32` | Positive platform integer; enforcement is IR-020 |
+| `trust_inbound_request_id` | `false` | Strict `true`/`false`; middleware is IR-014 |
+| `cors_allowed_origins` | empty | Exact http(s) origins, no credentials/path/query/fragment; ports 1–65535; `*` only outside production; middleware is IR-020 |
+| `enable_fake_provider` | `false` | Strict boolean; production refuses true; implementation is IR-022 |
+| `allow_insecure_provider_urls` | `false` | Strict boolean; production refuses true; URL/dial guards are IR-032/IR-036 |
+| `provider_url_allowlist` | empty | Exact hostnames or IPs, no schemes/ports/wildcards; URL enforcement is IR-036 |
+| `enable_pprof` | `false` | Strict boolean; internal listener only; production also requires acknowledgement |
+| `pprof_acknowledge_risk` | `false` | Strict boolean |
+| `assume_tls_terminated` | `false` | Strict boolean; no TLS termination implemented here |
+| `log_prompts` | `false` | Must remain false in every environment |
+| `unsafe_allow_prompt_logging` | `false` | Must remain false in every environment; no override |
+
+Example runtime file:
+
+```yaml
+env: development
+log_level: debug
+http_addr: 127.0.0.1:8080
+metrics_addr: 127.0.0.1:9464
+request_timeout: 120s
+shutdown_timeout: 120s
+```
+
+The only implemented secret inputs are `INFERROUTE_API_KEY_PEPPER` and `INFERROUTE_IP_PEPPER`,
+or their `_FILE` alternatives. They are forbidden in YAML and flags. Supplying both sources,
+an empty secret or fewer than 32 bytes fails. Production refuses case-insensitive `dev-only`
+values. Mounted secret files are capped at 4 KiB; one terminal LF or CRLF is removed, all other
+bytes are preserved. Peppers remain optional until authentication (IR-070); the required-secret
+validation hook exists now. Secret formatting, slog, JSON and text serialization redact values.
+Configuration errors name fields and constraints without echoing values or file paths.
+
+### 4.2 Planned development environment
+
+The following includes later-phase storage and provider settings, **not all supported today**.
+Use the committed `.env.example` for the implemented runtime subset:
 
 ```bash
 INFERROUTE_ENV=development
@@ -226,8 +293,14 @@ make clean            # remove ./bin and the coverage artifacts
 
 Two notes on these:
 
-- `make run` **exits non-zero** until the HTTP listeners land (IR-013). A process that exits 0
-  without serving would look healthy to a supervisor, so the placeholder fails loudly instead.
+- `make run` serves public `:8080` and internal `:9464`. `/ready` returns 503 until IR-018;
+  `/health` and OpenAI handlers are not implemented. Internal `/metrics` exposes process metrics;
+  `/debug/pprof/` requires `enable_pprof`. Public metrics/profiling paths return 404.
+- Both listeners allow 5 s for headers, 60 s for idle connections, and `request_timeout` for
+  reads/writes. SIGINT/SIGTERM first fail readiness, then drain both listeners and flush within
+  one `shutdown_timeout` budget. Deadline expiry closes connections and exits 1; clean drain
+  exits 0. The Linux subprocess test exercises actual SIGTERM; Windows transport tests inject
+  cancellation because Windows does not implement Unix SIGTERM delivery.
 - `make lint` is one command on purpose. `golangci-lint run` includes the `govet` checks and
   reports the enabled formatter's findings, so a separate `go vet` or `gofumpt -l` step would be a
   second way to run the same check — and the two would eventually disagree about the version.
@@ -367,6 +440,27 @@ violations for up to two seconds. Adding another test retry loop would hide fail
 Windows reports both Defender and Avast installations, but that does not prove either owns
 the handle. The next step is to capture the failing file's handle/filter activity and test
 a fix for the identified cause. No antivirus exclusions or security-setting changes were made.
+
+### Windows loopback investigation (IR-026)
+
+On 2026-09-03, focused `go test -work -race -v -timeout 45s ./internal/api` passed, while
+full-suite and `GOFLAGS="-work -p=1" make test` runs timed out on localhost HTTP requests.
+Handler-entry checks now report the actual client error instead of waiting indefinitely.
+This is KI-010, separate from temporary-file cleanup. Linux CI on the same code passes
+unit/race tests, real SIGTERM subprocess tests and coverage (API 92.0%, overall 93.3%).
+
+Avast `detections.log` records analysis of `bin/gateway.exe` at 08:44:47 UTC, and
+`StreamFilter.log` records inspection of the oversized-header test at 08:47:13 UTC.
+These establish scanner involvement, not the cause of the stall. No scanner settings changed.
+The real Windows gateway's `/ready`, `/metrics` and opt-in profiling were verified after startup.
+
+Local Linux verification used `golang:1.27.0-bookworm` (image digest
+`sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452`), a read-only source
+mount copied into the container, and the existing Go download cache as a read-only file proxy.
+The container's HTTPS certificate verification failed, so dependencies came from that verified
+cache with Go checksum checks preserved and container networking disabled. `make test cover
+build docs-check` passed; the built binary returned the expected 503/200/404 responses and
+exited 0 after SIGTERM. The signal test also proved held-response completion and forced closure.
 
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
 

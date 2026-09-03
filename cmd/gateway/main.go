@@ -1,20 +1,20 @@
 // Command gateway is the InferRoute inference gateway.
 //
-// Today it reports build information and nothing else. Configuration loading (IR-011),
-// structured logging (IR-012), and the HTTP listeners (IR-013) are separate tasks, so
-// starting the process without a listener returns an error and exits non-zero rather
-// than zero: a process that exits successfully without serving looks healthy to a
-// supervisor, and a false healthy signal is exactly the class of defect this project
-// treats as unacceptable.
+// It validates configuration and serves separate public and operational listeners.
 package main
 
 import (
-	"errors"
-	"flag"
+	"context"
 	"fmt"
+	"inferroute/internal/api"
+	"inferroute/internal/config"
+	"inferroute/internal/observability"
 	"io"
 	"os"
+	"os/signal"
 	"runtime"
+	"syscall"
+	"time"
 )
 
 // Build metadata, injected at link time by the Makefile with -ldflags -X. The defaults
@@ -26,10 +26,6 @@ var (
 	buildDate = "unknown"
 )
 
-// errNoListener is returned by run when the process is asked to serve. It is a sentinel
-// so a test can assert on the behavior instead of on message text (CODING_STANDARDS §4).
-var errNoListener = errors.New("serving is not implemented yet: the HTTP listeners are IR-013")
-
 func main() {
 	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintf(os.Stderr, "gateway: %v\n", err)
@@ -40,25 +36,63 @@ func main() {
 // run is everything main would otherwise do. main is left with argument passing and the
 // exit code only, because logic in main cannot be tested (ADR-0008: cmd/ is wiring only).
 func run(args []string, stdout, stderr io.Writer) error {
-	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	showVersion := fs.Bool("version", false, "print build information and exit")
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return runWithConfig(ctx, args, stdout, stderr, config.Options{})
+}
 
-	if err := fs.Parse(args); err != nil {
-		return fmt.Errorf("parse flags: %w", err)
+func runWithConfig(ctx context.Context, args []string, stdout, _ io.Writer, opts config.Options) error {
+	opts.Args = args
+	loaded, err := config.Load(ctx, opts)
+	if err != nil {
+		return fmt.Errorf("configuration: %w", err)
 	}
-	if fs.NArg() > 0 {
-		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	if loaded.Help {
+		if _, writeErr := io.WriteString(stdout, config.Help()); writeErr != nil {
+			return fmt.Errorf("write help: %w", writeErr)
+		}
+		return nil
 	}
-
-	if *showVersion {
-		if _, err := fmt.Fprintln(stdout, buildInfo()); err != nil {
-			return fmt.Errorf("write version: %w", err)
+	if loaded.Version {
+		if _, writeErr := fmt.Fprintln(stdout, buildInfo()); writeErr != nil {
+			return fmt.Errorf("write version: %w", writeErr)
+		}
+		return nil
+	}
+	if loaded.CheckConfig {
+		if _, writeErr := fmt.Fprintln(stdout, "configuration valid"); writeErr != nil {
+			return fmt.Errorf("write configuration result: %w", writeErr)
 		}
 		return nil
 	}
 
-	return errNoListener
+	now := time.Now //nolint:forbidigo // Composition root supplies the real clock; components receive it as a dependency.
+	logger, err := observability.New(&loaded.Config, stdout, now)
+	if err != nil {
+		return err
+	}
+	if loaded.Config.Env == "production" && !loaded.Config.AssumeTLSTerminated {
+		logger.Slog().WarnContext(ctx, "TLS termination not acknowledged")
+	}
+	metrics, err := observability.NewMetrics(observability.BuildInfo{
+		Version: version, Commit: commit, GoVersion: runtime.Version(),
+	}, now())
+	if err != nil {
+		return fmt.Errorf("initialize metrics: %w", err)
+	}
+	readiness := &observability.Readiness{}
+	internal, err := api.NewInternalRouter(metrics, loaded.Config.EnablePprof)
+	if err != nil {
+		return err
+	}
+	server, err := api.NewServer(&loaded.Config, api.ServerDeps{
+		Public: api.NewPublicRouter(readiness), Internal: internal,
+		Readiness: readiness, Logger: logger.Slog(),
+	})
+	if err != nil {
+		return err
+	}
+	return server.Run(ctx)
 }
 
 // buildInfo renders the injected build metadata alongside the toolchain and target that

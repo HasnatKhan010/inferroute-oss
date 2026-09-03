@@ -176,11 +176,20 @@ architecture is enforced by tooling rather than by memory.
 errors that name the field and the constraint. All `INFERROUTE_*` names exactly as documented.
 **Dependencies.** IR-010.
 **Files.** `internal/config/{config.go,load.go,validate.go,secret.go}`,
-`internal/config/testdata/`, `.env.example`.
+`internal/config/testdata/`, `.env.example`, `cmd/gateway/main.go` and corresponding tests.
 **Notes.** Secrets live in `Secret` types that redact in `String()`, `LogValue()`, and
 `MarshalJSON` — redaction belongs to the type, because call-site redaction is forgotten exactly
-once and that is enough. Only this package reads `os.Getenv`. Production-only refusals
-(`LOG_PROMPTS`, fake provider, insecure URLs, CORS `*`, dev pepper) live here.
+once and that is enough. Only this package reads environment configuration. Production-only
+refusals (fake provider, insecure URLs, CORS `*`, dev pepper) live here; content logging is
+refused in every environment (D-65).
+**Implementation plan (2026-09-03).** Add the typed Phase 1 runtime settings and a single
+field catalogue shared by YAML, environment and CLI parsing. Bound file reads, reject unknown
+and duplicate YAML fields, accept secrets only from environment or mounted files, and never
+echo raw input in errors. Wire `-check-config` into the real binary while preserving `-version`
+and the explicit no-listener failure. Test precedence, every field's invalid values, production
+refusals, secret formatting and input/read failures. Document the supported settings in the
+local deployment guide. Provider construction, registry definitions, storage, authentication,
+logging handlers and serving stay with their existing tasks.
 **Tests.** L-01, L-02, L-03 (pepper cases land with IR-070; the validation hook exists now).
 **Acceptance.** Defaults boot; every invalid value produces a precise error; a `Secret` printed
 via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.
@@ -190,6 +199,13 @@ via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.
 the canonical request-completion line, and the redaction handler.
 **Dependencies.** IR-011.
 **Files.** `internal/observability/{log.go,redact.go}`.
+**Implementation plan (2026-09-03).** Add a logger factory using the validated level/format,
+injected output and clock function; a request-scoped context logger; and an idempotent request
+completion record with the documented schema. The handler redacts unknown messages/attributes,
+raw errors and arbitrary objects, including bound and grouped attributes. Verify one completion
+record through an actual local HTTP test fixture, including a client 400 and canary headers/body,
+and test concurrency, output failure, level filtering and serialization. Production listener
+wiring and request-ID generation remain IR-013/IR-014; metrics/tracing remain their own tasks.
 **Notes.** One log line per request at `info`, emitted at completion, with the exact field set
 in `OBSERVABILITY.md §3.2`. A client `400` is `info`, not `error` — mislabeled severity trains
 operators to ignore errors. The canary redaction test (K-06) starts here and grows with each
@@ -203,6 +219,14 @@ secret injected into headers and body appears in no log output.
 limits, signal handling, ordered drain.
 **Dependencies.** IR-011, IR-012.
 **Files.** `cmd/gateway/main.go`, `internal/api/server.go`, `internal/api/router.go`.
+**Implementation plan.** Reuse config/logging; bind both listeners before serving, add an
+isolated process-metrics registry and opt-in internal pprof, a shared readiness drain gate,
+and bounded shutdown with an injectable final flush hook. Wire SIGINT/SIGTERM in the binary.
+Add deterministic drain/failure tests and a Linux subprocess SIGTERM test; verify real ports,
+headers, metrics and profiling exposure. Supporting files are `internal/observability/metrics.go`,
+`readiness.go`, `serverlog.go` and corresponding tests. `/ready` exposes the bootstrap gate now
+(false until IR-018 supplies application readiness); `/health`, API handlers, correlation/recovery,
+application request limits and dependency readiness remain their existing tasks.
 **Notes.** Drain order matters: `/ready` flips to 503 **first** so the load balancer stops
 sending work, then connections drain, then buffers flush. `/metrics` and `pprof` bind to the
 internal listener only — never the public one.
@@ -356,6 +380,42 @@ features pass without requiring implementation.
 with a diagnostic naming both the authoritative value and the conflicting document.
 
 ---
+
+### IR-025 — Resolve Windows dependency advisory and Go minimum compatibility
+**Description.** Resolve KI-009 without silently breaking the Go 1.23 contract. The Prometheus
+Windows process collector imports x/sys v0.35.0; GO-2026-5024 affects a symbol not called by this
+application. The fixed v0.44.0 requires Go 1.25.
+**Dependencies.** IR-013.
+**Files.** `go.mod`, `go.sum`, `docs/DECISIONS.md`, supported-toolchain documentation and KI-009.
+**Notes.** Decide a compatible dependency update or explicitly revise the supported minimum
+before changing it. Do not suppress `govulncheck` or hand-copy an unmaintained dependency fork.
+**Tests.** Windows/Linux vulnerability scans, build and race tests on the supported toolchains.
+**Acceptance.** Advisory removed from the dependency graph, support contract documented and
+minimum-version build verified. Source: [Go advisory](https://pkg.go.dev/vuln/GO-2026-5024).
+
+### IR-026 — Diagnose Windows loopback test timeouts
+**Description.** Isolate KI-010: focused HTTP tests pass but native full-suite runs intermittently
+time out before handler entry, including with serialized package execution. This differs from
+IR-023's executable-cleanup failure.
+**Dependencies.** IR-013.
+**Files.** `docs/deployment/local.md`, diagnostic fixtures only if needed after isolation.
+**Notes.** Avast logs confirm executable analysis and loopback inspection, not causation.
+Compare raw TCP and HTTP behavior against an independent client; identify the responsible
+component before changing anything. No retries, blanket scanner exclusions or weaker limits.
+**Tests.** Minimal reproduction plus native full-suite race tests after a demonstrated fix.
+**Acceptance.** Cause and fix documented; ordinary native tests pass without masking failures.
+
+### IR-027 — Nil public-router readiness fails closed
+**Description.** Address PR #5's nil-readiness handler panic (KI-011). Normal startup already
+supplies a gate; direct router callers must receive 503 when it is absent.
+**Dependencies.** IR-013.
+**Files.** `internal/api/router.go`, `internal/api/server_test.go`, API docs and task records.
+**Notes.** Check the supplied pointer before querying it. Do not create a second gate or weaken
+`NewServer` dependency validation. This changes no normal startup behavior.
+**Tests.** Commit a failing nil-router regression first; assert 503 JSON/no-store and retain a
+specific test rejecting a missing server readiness dependency. Run Linux race tests and lint.
+**Acceptance.** Missing readiness returns 503 without a panic; normal initialization/drain and
+required server validation still pass; PR checks are green.
 
 ## Phase 2 — Provider Abstraction
 

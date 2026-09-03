@@ -1,6 +1,6 @@
 # API Endpoints
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; implementation status below)
 Last updated: 2026-09-01
 
 Canonical endpoint reference. Error bodies are defined in [errors.md](errors.md);
@@ -8,6 +8,16 @@ OpenAI field-level compatibility in [openai-compatibility.md](openai-compatibili
 
 Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal
 listener `:9464` is separate and must never be exposed publicly.
+
+IR-013 implements internal `/metrics` (process collectors and build/start gauges), optional
+internal `/debug/pprof/`, and public `/ready` with `Cache-Control: no-store` and JSON
+`{"status":"not_ready"}` (503). The readiness gate starts false until IR-018 supplies application
+checks and becomes permanently false during drain. All other public paths currently return
+stdlib 404; canonical API errors, request IDs, health and inference handlers are later Phase 1
+tasks. The public listener never serves metrics or profiling.
+
+Direct construction of the public router without a readiness gate also returns the same 503
+response (IR-027); server construction still rejects a missing shared readiness dependency.
 
 ---
 
@@ -294,5 +304,6 @@ ingress. See [../OBSERVABILITY.md](../OBSERVABILITY.md) for the metric catalogue
 | Max upstream response bytes | `INFERROUTE_MAX_UPSTREAM_BYTES` | 16 MiB |
 | Request deadline (non-stream / stream) | `INFERROUTE_REQUEST_TIMEOUT` / `_STREAM_REQUEST_TIMEOUT` | 120 s / 600 s |
 
-Exceeding a limit returns `413 payload_too_large` or `400 too_many_items` with the offending
-limit named — never a truncated request silently sent upstream.
+Application payload/item limits return `413 payload_too_large` or `400 too_many_items` with
+the offending limit named. Oversized HTTP headers are rejected by the transport before handlers
+run with plain-text 431; they do not receive the application error envelope or request ID.

@@ -26,6 +26,13 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Typed runtime configuration (IR-011): defaults, bounded YAML, environment and flags with
+  fail-fast validation. `gateway -check-config` verifies settings without serving. Secrets come
+  only from environment/mounted files and redact in formatting, logs and serialization.
+  Content logging is refused in every environment; shutdown timeout is consistently named
+  `INFERROUTE_SHUTDOWN_TIMEOUT`, defaults to 120 s and must cover the request deadline.
+  Authentication and provider construction remain later tasks.
+
 - CI verification (IR-021): SHA-pinned GitHub Actions run the shared build, lint, race-test,
   documentation, security, and coverage targets. Scanner versions are pinned in the Makefile.
   Coverage now enforces the documented overall and critical-package floors and uploads reports.

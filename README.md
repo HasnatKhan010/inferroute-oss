@@ -42,6 +42,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Documentation links, task IDs, and test references checked automatically | **Complete** (Phase 0, IR-004) |
 | Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
 | GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
+| Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
 | Everything else — including serving a single request | **Not implemented** |
 
 ```
@@ -52,6 +53,9 @@ $ ./bin/gateway
 gateway: serving is not implemented yet: the HTTP listeners are IR-013
 $ echo $?
 1
+
+$ ./bin/gateway -check-config
+configuration valid
 ```
 
 That exit code is the honest part. A placeholder that exits 0 without serving looks healthy to a

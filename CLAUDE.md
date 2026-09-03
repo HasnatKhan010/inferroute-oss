@@ -5,8 +5,9 @@ Both apply to every contributor. Nothing here is optional, and none of it is ski
 task "looks small".
 
 Project: **InferRoute** — an OpenAI-compatible AI inference gateway and model router.
-Current state: **Phase 1 bootstrap.** Documentation, the Go skeleton, and the documentation checker
-exist. HTTP serving and provider calls are not implemented. See `docs/TASKS.md` for current status.
+Current state: **Phase 1 bootstrap.** Documentation, the Go skeleton, configuration validation,
+and the documentation checker exist. HTTP serving and provider calls are not implemented.
+See `docs/TASKS.md` for current status.
 Do not write application code for a task that is not in [docs/TASKS.md](docs/TASKS.md).
 
 ---

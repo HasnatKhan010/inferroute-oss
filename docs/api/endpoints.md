@@ -301,5 +301,6 @@ ingress. See [../OBSERVABILITY.md](../OBSERVABILITY.md) for the metric catalogue
 | Max upstream response bytes | `INFERROUTE_MAX_UPSTREAM_BYTES` | 16 MiB |
 | Request deadline (non-stream / stream) | `INFERROUTE_REQUEST_TIMEOUT` / `_STREAM_REQUEST_TIMEOUT` | 120 s / 600 s |
 
-Exceeding a limit returns `413 payload_too_large` or `400 too_many_items` with the offending
-limit named — never a truncated request silently sent upstream.
+Application payload/item limits return `413 payload_too_large` or `400 too_many_items` with
+the offending limit named. Oversized HTTP headers are rejected by the transport before handlers
+run with plain-text 431; they do not receive the application error envelope or request ID.

@@ -454,6 +454,14 @@ Avast `detections.log` records analysis of `bin/gateway.exe` at 08:44:47 UTC, an
 These establish scanner involvement, not the cause of the stall. No scanner settings changed.
 The real Windows gateway's `/ready`, `/metrics` and opt-in profiling were verified after startup.
 
+Local Linux verification used `golang:1.27.0-bookworm` (image digest
+`sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452`), a read-only source
+mount copied into the container, and the existing Go download cache as a read-only file proxy.
+The container's HTTPS certificate verification failed, so dependencies came from that verified
+cache with Go checksum checks preserved and container networking disabled. `make test cover
+build docs-check` passed; the built binary returned the expected 503/200/404 responses and
+exited 0 after SIGTERM. The signal test also proved held-response completion and forced closure.
+
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
 
 ## 12. Local hygiene rules

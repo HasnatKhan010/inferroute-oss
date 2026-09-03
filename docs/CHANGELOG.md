@@ -26,6 +26,14 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- HTTP listeners and graceful shutdown (IR-013): public `:8080`, internal `:9464`, bounded
+  headers and transport timeouts, process metrics and optional internal-only profiling.
+  SIGINT/SIGTERM fail readiness before draining both listeners and flushing; expiry forces
+  connections closed and exits nonzero. Bootstrap `/ready` stays 503 until IR-018.
+  Linux race/coverage checks and real SIGTERM pass; Windows runtime endpoints verified.
+  Native Windows test stalls remain KI-010, and an unreachable Windows dependency advisory
+  is tracked as KI-009. OpenAI handlers and request middleware remain their Phase 1 tasks.
+
 - Structured logging library (IR-012): JSON/text output, request-scoped loggers, one INFO
   completion per request even under concurrent cleanup and warn/error thresholds, and explicit
   nulls for unavailable measurements. The handler redacts unknown metadata, dynamic messages,

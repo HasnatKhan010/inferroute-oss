@@ -44,7 +44,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 | GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
 | Structured logging library, request correlation, once-only completion and redaction | **Complete** (Phase 1, IR-012); production request wiring is IR-014 |
-| Public/internal HTTP listeners, graceful drain, process metrics, optional internal pprof | Implemented (IR-013); verification tracked in [TASKS.md](docs/TASKS.md) |
+| Public/internal HTTP listeners, graceful drain, process metrics, optional internal pprof | **Complete** (Phase 1, IR-013); verification in [TASKS.md](docs/TASKS.md) |
 | Application readiness, health, OpenAI handlers, provider calls | **Not implemented** |
 
 ```

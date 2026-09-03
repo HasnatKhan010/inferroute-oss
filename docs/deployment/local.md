@@ -165,7 +165,7 @@ Repeated flags use the last value. Positional arguments are refused.
 | `max_tools` | `128` | Positive platform integer; enforcement is IR-020 |
 | `max_json_depth` | `32` | Positive platform integer; enforcement is IR-020 |
 | `trust_inbound_request_id` | `false` | Strict `true`/`false`; middleware is IR-014 |
-| `cors_allowed_origins` | empty | Exact http(s) origins, no credentials/path/query/fragment; ports 1–65535; `*` only outside production; middleware is IR-140 |
+| `cors_allowed_origins` | empty | Exact http(s) origins, no credentials/path/query/fragment; ports 1–65535; `*` only outside production; middleware is IR-020 |
 | `enable_fake_provider` | `false` | Strict boolean; production refuses true; implementation is IR-022 |
 | `allow_insecure_provider_urls` | `false` | Strict boolean; production refuses true; URL/dial guards are IR-032/IR-036 |
 | `provider_url_allowlist` | empty | Exact hostnames or IPs, no schemes/ports/wildcards; URL enforcement is IR-036 |

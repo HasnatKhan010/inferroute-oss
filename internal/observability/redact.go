@@ -50,7 +50,8 @@ func (h *redactingHandler) WithGroup(name string) slog.Handler {
 func safeMessage(msg string) bool {
 	switch msg {
 	case completionMessage, "gateway starting", "gateway ready", "gateway stopping",
-		"gateway stopped", "shutdown deadline exceeded", "panic recovered":
+		"gateway stopped", "shutdown deadline exceeded", "shutdown flush failed", "panic recovered",
+		"HTTP server error", "TLS termination not acknowledged":
 		return true
 	default:
 		return false
@@ -60,6 +61,7 @@ func safeMessage(msg string) bool {
 func safeKey(key string) bool {
 	switch key {
 	case "request_id", "trace_id", "span_id", "attempt_id", "route", "status", "api_key_id", "user_id",
+		"listener", "public_addr", "internal_addr",
 		"model", "provider", "upstream_model", "strategy", "attempts", "outcome", "stream", "cache",
 		"prompt_tokens", "completion_tokens", "usage_source", "cost_usd", "duration_ms",
 		"gateway_overhead_ms", "client_ip_hash", "error_kind", "error_code", "error_message", "attempt_summary":

@@ -34,6 +34,8 @@ Severity: **S1** breaks correctness, security, or billing · **S2** operationall
 | KI-006 | S4 | **No document has been validated against a running system.** All runbook procedures, troubleshooting tables, deployment steps, and performance targets are designed, not observed. | Commands, metric names, and query shapes may need correction on first real use. Every operational document is marked accordingly. | IR-114, IR-130, IR-150 | Open — expected |
 | KI-008 | S3 | **Windows Go temporary executable cleanup intermittently fails with a sharing violation.** Reproduced on 2026-09-02 after all tests reported `ok`; it also occurs without `-race`, correcting the original race-only observation. | Ordinary `make test`/`make cover` can fail after successful tests. Retaining work directories with diagnostic `GOFLAGS=-work` avoids cleanup but is not a durable fix. The process holding the file is not yet identified. | IR-023 | Open — diagnostic evidence in deployment/local.md §11 |
 
+| KI-009 | S3 | **Prometheus's Windows dependency includes an unreachable advisory.** `govulncheck -show verbose ./...` reports GO-2026-5024 in `golang.org/x/sys/windows` v0.35.0, but no call to its affected `NewNTUnicodeString` symbol; the scanner exits 0. | The fixed v0.44.0 requires Go 1.25, conflicting with the declared Go 1.23 minimum. Track the dependency/minimum-version decision before expanding Windows usage; do not suppress scanning. | IR-025 | Open |
+
 ## 2. Accepted limitations
 
 Deliberate trade-offs. Each is a decision, not an oversight, and each is documented where it

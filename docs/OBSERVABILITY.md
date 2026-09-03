@@ -57,6 +57,9 @@ lets a client poison log search for everyone.
 
 ### 2.2 Metric catalogue
 
+IR-013 currently registers only the process metrics listed at the end of this catalogue, in a private registry.
+The HTTP and downstream metric families below remain planned for their owning tasks.
+
 **HTTP / API layer** (Phase 1)
 
 | Metric | Type | Labels | Purpose |
@@ -254,7 +257,7 @@ upstream body). On multi-attempt requests, add `attempt_summary` as a compact ar
 ### 3.4 Phase 1 logging implementation
 
 IR-012 provides a logger factory with an injected writer and clock, request-scoped context
-loggers, and a once-only completion handle. Production request wiring is IR-013/IR-014.
+loggers, and a once-only completion handle. Production request wiring is IR-014.
 The caller supplies an already validated/generated request ID and registry-owned metadata;
 request headers, bodies, query strings and raw provider data are never metadata sources.
 
@@ -274,9 +277,13 @@ to put sensitive text in a field whose name describes safe metadata. Only the fi
 `error_message` text `request failed` is currently emitted; the underlying cause is never logged.
 
 Initial stable event messages: `request completed`, `gateway starting`, `gateway ready`,
-`gateway stopping`, `gateway stopped`, `shutdown deadline exceeded`, `panic recovered`.
-These names describe the allowed vocabulary; implementing lifecycle/panic emitters belongs to
-IR-013/IR-014. New metadata/event names require a documentation update in their owning task.
+`gateway stopping`, `gateway stopped`, `shutdown deadline exceeded`, `panic recovered`,
+`shutdown flush failed`, `HTTP server error`, `TLS termination not acknowledged`.
+IR-013 emits lifecycle events, forced-close/flush errors, sanitized HTTP server diagnostics and
+the production TLS-termination warning. `public_addr` and `internal_addr` contain bound socket
+addresses at startup; `listener` is the fixed value `public` or `internal`. Raw stdlib diagnostics
+are discarded because panic text can expose content. Application-ready and recovery emitters
+remain IR-018/IR-014. New metadata/event names require documentation in their owning task.
 
 ## 4. Tracing
 

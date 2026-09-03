@@ -1,6 +1,6 @@
 # API Endpoints
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; implementation status below)
 Last updated: 2026-09-01
 
 Canonical endpoint reference. Error bodies are defined in [errors.md](errors.md);
@@ -8,6 +8,13 @@ OpenAI field-level compatibility in [openai-compatibility.md](openai-compatibili
 
 Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal
 listener `:9464` is separate and must never be exposed publicly.
+
+IR-013 implements internal `/metrics` (process collectors and build/start gauges), optional
+internal `/debug/pprof/`, and public `/ready` with `Cache-Control: no-store` and JSON
+`{"status":"not_ready"}` (503). The readiness gate starts false until IR-018 supplies application
+checks and becomes permanently false during drain. All other public paths currently return
+stdlib 404; canonical API errors, request IDs, health and inference handlers are later Phase 1
+tasks. The public listener never serves metrics or profiling.
 
 ---
 

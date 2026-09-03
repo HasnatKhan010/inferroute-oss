@@ -134,7 +134,7 @@ from the environment or `*_FILE`, never from the config file.
 
 `gateway -check-config` validates and prints `configuration valid` without starting a listener.
 `-version` and `-help` work without reading configuration. Ordinary startup validates, then
-reports the missing listener until IR-013 lands. The binary does **not** auto-load `.env` files.
+serves public and internal listeners. The binary does **not** auto-load `.env` files.
 Export environment variables or use a deployment tool's env-file support.
 
 `-config PATH` (or `INFERROUTE_CONFIG_FILE`) selects an optional YAML file; there is no default
@@ -153,14 +153,14 @@ Repeated flags use the last value. Positional arguments are refused.
 | YAML key | Default | Constraint / scope |
 |----------|---------|--------------------|
 | `env` | `development` | `development`, `test`, `production` |
-| `log_level` | `info` | `debug`, `info`, `warn`, `error`; handler is IR-012 |
+| `log_level` | `info` | `debug`, `info`, `warn`, `error` |
 | `log_format` | `json` | `json` or `text`; production requires `json` |
-| `http_addr` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets; listener is IR-013 |
-| `metrics_addr` | `:9464` | Same address syntax; must differ from `http_addr`; listener is IR-013 |
+| `http_addr` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets |
+| `metrics_addr` | `:9464` | Same address syntax; must differ from `http_addr`; keep private |
 | `request_timeout` | `120s` | Positive Go duration |
 | `shutdown_timeout` | `120s` | At least `request_timeout` (D-64) |
 | `max_body_bytes` | `4194304` | Positive 64-bit integer; enforcement is IR-020 |
-| `max_header_bytes` | `65536` | Positive platform integer; enforcement is IR-013/IR-020 |
+| `max_header_bytes` | `65536` | Positive platform integer; enforced by both HTTP servers |
 | `max_messages` | `512` | Positive platform integer; enforcement is IR-020 |
 | `max_tools` | `128` | Positive platform integer; enforcement is IR-020 |
 | `max_json_depth` | `32` | Positive platform integer; enforcement is IR-020 |
@@ -169,7 +169,7 @@ Repeated flags use the last value. Positional arguments are refused.
 | `enable_fake_provider` | `false` | Strict boolean; production refuses true; implementation is IR-022 |
 | `allow_insecure_provider_urls` | `false` | Strict boolean; production refuses true; URL/dial guards are IR-032/IR-036 |
 | `provider_url_allowlist` | empty | Exact hostnames or IPs, no schemes/ports/wildcards; URL enforcement is IR-036 |
-| `enable_pprof` | `false` | Strict boolean; production also requires acknowledgement; listener is IR-013 |
+| `enable_pprof` | `false` | Strict boolean; internal listener only; production also requires acknowledgement |
 | `pprof_acknowledge_risk` | `false` | Strict boolean |
 | `assume_tls_terminated` | `false` | Strict boolean; no TLS termination implemented here |
 | `log_prompts` | `false` | Must remain false in every environment |
@@ -293,8 +293,14 @@ make clean            # remove ./bin and the coverage artifacts
 
 Two notes on these:
 
-- `make run` **exits non-zero** until the HTTP listeners land (IR-013). A process that exits 0
-  without serving would look healthy to a supervisor, so the placeholder fails loudly instead.
+- `make run` serves public `:8080` and internal `:9464`. `/ready` returns 503 until IR-018;
+  `/health` and OpenAI handlers are not implemented. Internal `/metrics` exposes process metrics;
+  `/debug/pprof/` requires `enable_pprof`. Public metrics/profiling paths return 404.
+- Both listeners allow 5 s for headers, 60 s for idle connections, and `request_timeout` for
+  reads/writes. SIGINT/SIGTERM first fail readiness, then drain both listeners and flush within
+  one `shutdown_timeout` budget. Deadline expiry closes connections and exits 1; clean drain
+  exits 0. The Linux subprocess test exercises actual SIGTERM; Windows transport tests inject
+  cancellation because Windows does not implement Unix SIGTERM delivery.
 - `make lint` is one command on purpose. `golangci-lint run` includes the `govet` checks and
   reports the enabled formatter's findings, so a separate `go vet` or `gofumpt -l` step would be a
   second way to run the same check — and the two would eventually disagree about the version.

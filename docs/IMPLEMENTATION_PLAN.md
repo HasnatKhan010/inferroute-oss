@@ -219,6 +219,14 @@ secret injected into headers and body appears in no log output.
 limits, signal handling, ordered drain.
 **Dependencies.** IR-011, IR-012.
 **Files.** `cmd/gateway/main.go`, `internal/api/server.go`, `internal/api/router.go`.
+**Implementation plan.** Reuse config/logging; bind both listeners before serving, add an
+isolated process-metrics registry and opt-in internal pprof, a shared readiness drain gate,
+and bounded shutdown with an injectable final flush hook. Wire SIGINT/SIGTERM in the binary.
+Add deterministic drain/failure tests and a Linux subprocess SIGTERM test; verify real ports,
+headers, metrics and profiling exposure. Supporting files are `internal/observability/metrics.go`,
+`readiness.go`, `serverlog.go` and corresponding tests. `/ready` exposes the bootstrap gate now
+(false until IR-018 supplies application readiness); `/health`, API handlers, correlation/recovery,
+application request limits and dependency readiness remain their existing tasks.
 **Notes.** Drain order matters: `/ready` flips to 503 **first** so the load balancer stops
 sending work, then connections drain, then buffers flush. `/metrics` and `pprof` bind to the
 internal listener only — never the public one.
@@ -372,6 +380,18 @@ features pass without requiring implementation.
 with a diagnostic naming both the authoritative value and the conflicting document.
 
 ---
+
+### IR-025 — Resolve Windows dependency advisory and Go minimum compatibility
+**Description.** Resolve KI-009 without silently breaking the Go 1.23 contract. The Prometheus
+Windows process collector imports x/sys v0.35.0; GO-2026-5024 affects a symbol not called by this
+application. The fixed v0.44.0 requires Go 1.25.
+**Dependencies.** IR-013.
+**Files.** `go.mod`, `go.sum`, `docs/DECISIONS.md`, supported-toolchain documentation and KI-009.
+**Notes.** Decide a compatible dependency update or explicitly revise the supported minimum
+before changing it. Do not suppress `govulncheck` or hand-copy an unmaintained dependency fork.
+**Tests.** Windows/Linux vulnerability scans, build and race tests on the supported toolchains.
+**Acceptance.** Advisory removed from the dependency graph, support contract documented and
+minimum-version build verified. Source: [Go advisory](https://pkg.go.dev/vuln/GO-2026-5024).
 
 ## Phase 2 — Provider Abstraction
 

@@ -55,8 +55,7 @@ help:
 	@echo "  make tools       install the pinned golangci-lint $(GOLANGCI_LINT_VERSION) into $(GOBIN)"
 	@echo "  make clean       remove build and coverage artifacts"
 	@echo
-	@echo "Note: 'make run' exits non-zero until the HTTP listeners land (IR-013). A process"
-	@echo "that exits 0 without serving would look healthy to a supervisor."
+	@echo "'make run' serves public :8080 and internal :9464; /ready stays 503 until IR-018."
 
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/ ./cmd/...

@@ -2,12 +2,11 @@
 
 An OpenAI-compatible AI inference gateway and model router.
 
-> ## Current status: Phase 1 — the skeleton compiles; the gateway does not serve
+> ## Current status: Phase 1 — HTTP listeners and process telemetry
 >
-> **The gateway binary does not serve HTTP yet.** Configuration validation and the logging library
-> are implemented; logging has been verified through local HTTP test fixtures. Nothing described
-> as "planned" is implemented, benchmarked, or pointed at a real provider. Normal startup still
-> refuses to serve and names the missing listener task.
+> The gateway serves public and internal HTTP listeners with bounded, graceful shutdown.
+> Internal process metrics and optional profiling work; public `/ready` remains 503 until
+> application readiness is wired in IR-018. Chat completions and provider calls are not implemented.
 >
 > What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
@@ -44,24 +43,32 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
 | GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
-| Structured logging library, request correlation, once-only completion and redaction | **Complete** (Phase 1, IR-012); production request wiring is IR-013/IR-014 |
-| Everything else — including serving a single request | **Not implemented** |
+| Structured logging library, request correlation, once-only completion and redaction | **Complete** (Phase 1, IR-012); production request wiring is IR-014 |
+| Public/internal HTTP listeners, graceful drain, process metrics, optional internal pprof | Implemented (IR-013); verification tracked in [TASKS.md](docs/TASKS.md) |
+| Application readiness, health, OpenAI handlers, provider calls | **Not implemented** |
 
 ```
 $ make build && ./bin/gateway -version
 inferroute c8cf84f (commit c8cf84fd583e, built 2026-09-01T21:49:37+05:00, go1.27.0 windows/amd64)
 
-$ ./bin/gateway
-gateway: serving is not implemented yet: the HTTP listeners are IR-013
-$ echo $?
-1
-
 $ ./bin/gateway -check-config
 configuration valid
+
+$ ./bin/gateway -http-addr=127.0.0.1:8080 -metrics-addr=127.0.0.1:9464
+# Serves until SIGINT/SIGTERM. From another terminal:
+$ curl -i http://127.0.0.1:8080/ready
+HTTP/1.1 503 Service Unavailable
+Cache-Control: no-store
+Content-Type: application/json
+...
+{"status":"not_ready"}
+
+$ curl http://127.0.0.1:9464/metrics
+# Go/process collectors and inferroute_build_info / inferroute_start_time_seconds
 ```
 
-That exit code is the honest part. A placeholder that exits 0 without serving looks healthy to a
-supervisor, so this one fails loudly and names the task that will fix it.
+The readiness response intentionally prevents a supervisor from sending inference traffic before
+the application exists. Graceful shutdown exits 0; forced shutdown or a listener failure exits 1.
 
 What the enforcement means concretely: the dependency graph in
 [ADR-0008](docs/adr/0008-repository-layout-and-module-boundaries.md) is a `depguard` configuration,
@@ -80,8 +87,7 @@ The repository is hosted at [HasnatKhan010/inferroute](https://github.com/Hasnat
 verification for pushes and pull requests. The Windows Go executable-cleanup issue remains
 tracked as KI-008/IR-023 in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
-None of this means the product works. There is no HTTP server, no provider adapter, no router, no
-database, and no authentication. What has been built is the floor those are built on.
+Provider adapters, routing, database persistence and authentication remain planned.
 
 ## What is planned
 

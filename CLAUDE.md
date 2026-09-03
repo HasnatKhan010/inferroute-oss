@@ -6,8 +6,8 @@ task "looks small".
 
 Project: **InferRoute** — an OpenAI-compatible AI inference gateway and model router.
 Current state: **Phase 1 bootstrap.** Documentation, the Go skeleton, configuration validation,
-the structured logging library and the documentation checker exist. Production HTTP serving
-and provider calls are not implemented.
+the structured logging library, public/internal HTTP listeners, process telemetry and the
+documentation checker exist. Application readiness and provider calls are not implemented.
 See `docs/TASKS.md` for current status.
 Do not write application code for a task that is not in [docs/TASKS.md](docs/TASKS.md).
 

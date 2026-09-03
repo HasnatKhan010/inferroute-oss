@@ -1,0 +1,7 @@
+env: development
+log_level: debug
+log_format: text
+http_addr: 127.0.0.1:8181
+metrics_addr: 127.0.0.1:9464
+request_timeout: 120s
+shutdown_timeout: 120s

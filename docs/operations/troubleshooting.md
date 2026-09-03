@@ -198,7 +198,7 @@ one of these:
 | `insecure provider url` | `http://` without the explicit dev flag |
 | `route references unknown provider/model` | Config typo; the path is named |
 | `duplicate model id or alias` | Two entries claim the same name |
-| `prompt logging refused in production` | `LOG_PROMPTS` without the unsafe acknowledgement |
+| `log_prompts: must be false; content logging is forbidden` | Content logging was requested; both content-logging switches must remain false |
 | `fake provider not permitted in production` | Test adapter enabled in a production build |
 | `migration version mismatch` | Binary and schema disagree — run migrations first |
 | `failed to connect to database` | DSN, network, TLS mode, or credentials |
@@ -214,7 +214,7 @@ the alternative is a silent security or correctness hole.
 | Errors spike during a rollout | A migration not backward-compatible, or draining too fast | Roll back; the expand/contract rule exists for exactly this |
 | `connection refused` from Postgres after scaling out | Connection budget exceeded | [production.md §4.3](../deployment/production.md#43-sizing-defaults) |
 | Old and new instances behave differently | Expected mid-rollout; must be *compatible*, not identical | If incompatible, the change violated the compatibility rule |
-| In-flight requests killed on deploy | Grace period shorter than request duration | Raise `INFERROUTE_SHUTDOWN_GRACE` |
+| In-flight requests killed on deploy | Grace period shorter than request duration | Raise `INFERROUTE_SHUTDOWN_TIMEOUT` |
 | Metrics disappear after deploy | Scrape target or port changed | Prometheus targets page |
 
 ## 9. Local development issues

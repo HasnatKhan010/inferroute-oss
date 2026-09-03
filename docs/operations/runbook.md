@@ -177,7 +177,7 @@ inferroute_usage_buffer_depth
 |--------|-------|--------|
 | `buffer_full` | Writer slower than intake | §8 |
 | `postgres_error` | Database rejecting writes | §9; check disk, connections, partitions |
-| `shutdown_timeout` | Grace period too short | Raise `INFERROUTE_SHUTDOWN_GRACE`; slow the roll |
+| `shutdown_timeout` | Grace period too short | Raise `INFERROUTE_SHUTDOWN_TIMEOUT`; slow the roll |
 | `missing_partition` | Next month's partition absent | Create it immediately (§16) |
 
 **Contain.** Reduce intake (tighten limits) or increase write capacity. Losing revenue records is

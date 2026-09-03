@@ -213,16 +213,16 @@ Full list: [../architecture/caching.md §11](../architecture/caching.md).
 | K-04 | Trace context propagation | I | 10 | Incoming `traceparent` continued; outgoing propagated to providers |
 | K-05 | `request_id` in every log line for a request | I | 10 | Asserted over a captured handler |
 | K-06 | **Redaction canary** | S | 10 | Canary appears in no log, metric label, span attribute, or response body |
-| K-07 | Content logging double-flag guard | U, S | 10 | Enabled in production only with both flags; warning emitted |
+| K-07 | Content logging refusal | U, S | 1 | Either content-logging flag set to true fails in every environment; no unsafe override (D-65) |
 | K-08 | Metrics endpoint on the internal listener only | I, S | 10 | `/metrics` absent from the public listener |
 
 ## 12. Configuration and lifecycle
 
 | # | Behavior | Level | Phase | Expected |
 |---|----------|-------|-------|----------|
-| L-01 | Defaults produce a valid config | U | 1 | Startup succeeds with only required secrets set |
+| L-01 | Defaults produce a valid config | U | 1 | Configuration validation succeeds; peppers become required with IR-070 |
 | L-02 | Every invalid value fails fast with a precise message | U | 1 | One case per field; message names the field and the constraint |
-| L-03 | Missing pepper or too-short pepper | U, S | 5 | Startup fails |
+| L-03 | Missing pepper or too-short pepper | U, S | 6 | Authentication startup fails; IR-011 tests the required-secret validation hook and supplied values |
 | L-04 | Provider URL outside the allow-list | U, S | 2 | Startup fails |
 | L-05 | Graceful shutdown | I | 1 | In-flight requests complete; listener closed; usage flushed; exit code 0 |
 | L-06 | Shutdown deadline exceeded | I | 1 | Forced close after the grace period; logged |

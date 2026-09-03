@@ -192,10 +192,9 @@ counts, cost, cache result, route strategy.
 
 Controls:
 - A single `slog` handler applies redaction; secret-bearing types redact themselves.
-- Content logging exists only behind `INFERROUTE_LOG_PROMPTS=true` (default false), is
-  refused entirely when `INFERROUTE_ENV=production` unless
-  `INFERROUTE_UNSAFE_ALLOW_PROMPT_LOGGING=true` is also set, and logs a loud startup warning.
-  Two flags, because one flag gets flipped by accident.
+- Content logging is forbidden in every environment. Both `INFERROUTE_LOG_PROMPTS` and
+  `INFERROUTE_UNSAFE_ALLOW_PROMPT_LOGGING` default to false; setting either to true fails
+  configuration validation. There is no unsafe override (D-65).
 - A redaction test suite asserts that a canary secret injected into every input surface
   (headers, body, provider response, error text) appears in **no** log line, metric, span
   attribute, or HTTP response. This test is mandatory and runs in CI.

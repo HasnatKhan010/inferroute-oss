@@ -176,11 +176,20 @@ architecture is enforced by tooling rather than by memory.
 errors that name the field and the constraint. All `INFERROUTE_*` names exactly as documented.
 **Dependencies.** IR-010.
 **Files.** `internal/config/{config.go,load.go,validate.go,secret.go}`,
-`internal/config/testdata/`, `.env.example`.
+`internal/config/testdata/`, `.env.example`, `cmd/gateway/main.go` and corresponding tests.
 **Notes.** Secrets live in `Secret` types that redact in `String()`, `LogValue()`, and
 `MarshalJSON` — redaction belongs to the type, because call-site redaction is forgotten exactly
-once and that is enough. Only this package reads `os.Getenv`. Production-only refusals
-(`LOG_PROMPTS`, fake provider, insecure URLs, CORS `*`, dev pepper) live here.
+once and that is enough. Only this package reads environment configuration. Production-only
+refusals (fake provider, insecure URLs, CORS `*`, dev pepper) live here; content logging is
+refused in every environment (D-65).
+**Implementation plan (2026-09-03).** Add the typed Phase 1 runtime settings and a single
+field catalogue shared by YAML, environment and CLI parsing. Bound file reads, reject unknown
+and duplicate YAML fields, accept secrets only from environment or mounted files, and never
+echo raw input in errors. Wire `-check-config` into the real binary while preserving `-version`
+and the explicit no-listener failure. Test precedence, every field's invalid values, production
+refusals, secret formatting and input/read failures. Document the supported settings in the
+local deployment guide. Provider construction, registry definitions, storage, authentication,
+logging handlers and serving stay with their existing tasks.
 **Tests.** L-01, L-02, L-03 (pepper cases land with IR-070; the validation hook exists now).
 **Acceptance.** Defaults boot; every invalid value produces a precise error; a `Secret` printed
 via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.

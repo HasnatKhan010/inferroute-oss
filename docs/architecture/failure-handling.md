@@ -77,7 +77,7 @@ Rules:
    degrade rather than propagate.
 4. Streaming uses an idle timeout, not a total-time timeout, for the body: a long
    generation is normal, a stalled connection is not.
-5. `INFERROUTE_SHUTDOWN_TIMEOUT` (default 30 s) must be ≥ the non-streaming request
+5. `INFERROUTE_SHUTDOWN_TIMEOUT` (default 120 s) must be ≥ the non-streaming request
    deadline, or rolling deploys will sever in-flight requests.
 
 ## 3. Retry policy

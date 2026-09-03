@@ -1,7 +1,7 @@
 // Command gateway is the InferRoute inference gateway.
 //
-// Today it reports build information and nothing else. Configuration loading (IR-011),
-// structured logging (IR-012), and the HTTP listeners (IR-013) are separate tasks, so
+// It reports build information and validates configuration. Structured logging
+// (IR-012) and the HTTP listeners (IR-013) are separate tasks, so
 // starting the process without a listener returns an error and exits non-zero rather
 // than zero: a process that exits successfully without serving looks healthy to a
 // supervisor, and a false healthy signal is exactly the class of defect this project
@@ -9,9 +9,10 @@
 package main
 
 import (
+	"context"
 	"errors"
-	"flag"
 	"fmt"
+	"inferroute/internal/config"
 	"io"
 	"os"
 	"runtime"
@@ -40,20 +41,30 @@ func main() {
 // run is everything main would otherwise do. main is left with argument passing and the
 // exit code only, because logic in main cannot be tested (ADR-0008: cmd/ is wiring only).
 func run(args []string, stdout, stderr io.Writer) error {
-	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	showVersion := fs.Bool("version", false, "print build information and exit")
+	return runWithConfig(args, stdout, stderr, config.Options{})
+}
 
-	if err := fs.Parse(args); err != nil {
-		return fmt.Errorf("parse flags: %w", err)
+func runWithConfig(args []string, stdout, _ io.Writer, opts config.Options) error {
+	opts.Args = args
+	loaded, err := config.Load(context.Background(), opts)
+	if err != nil {
+		return fmt.Errorf("configuration: %w", err)
 	}
-	if fs.NArg() > 0 {
-		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	if loaded.Help {
+		if _, err := io.WriteString(stdout, config.Help()); err != nil {
+			return fmt.Errorf("write help: %w", err)
+		}
+		return nil
 	}
-
-	if *showVersion {
+	if loaded.Version {
 		if _, err := fmt.Fprintln(stdout, buildInfo()); err != nil {
 			return fmt.Errorf("write version: %w", err)
+		}
+		return nil
+	}
+	if loaded.CheckConfig {
+		if _, err := fmt.Fprintln(stdout, "configuration valid"); err != nil {
+			return fmt.Errorf("write configuration result: %w", err)
 		}
 		return nil
 	}

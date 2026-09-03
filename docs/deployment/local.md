@@ -130,7 +130,74 @@ docker compose --profile full up -d           # everything incl. web and the stu
 Precedence: **defaults → config file → environment → flags** (later wins). Secrets come only
 from the environment or `*_FILE`, never from the config file.
 
-`.env` for local work (git-ignored; `.env.example` is committed with placeholders only):
+### 4.1 Implemented runtime settings (IR-011)
+
+`gateway -check-config` validates and prints `configuration valid` without starting a listener.
+`-version` and `-help` work without reading configuration. Ordinary startup validates, then
+reports the missing listener until IR-013 lands. The binary does **not** auto-load `.env` files.
+Export environment variables or use a deployment tool's env-file support.
+
+`-config PATH` (or `INFERROUTE_CONFIG_FILE`) selects an optional YAML file; there is no default
+file. A supplied path must be nonempty and readable. A flag overrides the environment selector.
+YAML is a single flat mapping, at most 1 MiB. Unknown/duplicate keys, nested values, aliases,
+anchors, custom tags, nulls and multiple documents are rejected. List values are comma-separated
+strings, not YAML sequences. All supplied sources must parse; constraints apply to the final
+merged settings. Unknown flags fail; environment variables outside the table are not consumed.
+
+For each row, the environment name is `INFERROUTE_` plus the **uppercase YAML key**;
+the flag is `-` plus the key with underscores replaced by hyphens. For example,
+`log_level` → `INFERROUTE_LOG_LEVEL` → `-log-level`. Flags accept `-name=value` or
+`-name value`; booleans accept a bare flag for true and `-name=false` for false.
+Repeated flags use the last value. Positional arguments are refused.
+
+| YAML key | Default | Constraint / scope |
+|----------|---------|--------------------|
+| `env` | `development` | `development`, `test`, `production` |
+| `log_level` | `info` | `debug`, `info`, `warn`, `error`; handler is IR-012 |
+| `log_format` | `json` | `json` or `text`; production requires `json` |
+| `http_addr` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets; listener is IR-013 |
+| `metrics_addr` | `:9464` | Same address syntax; must differ from `http_addr`; listener is IR-013 |
+| `request_timeout` | `120s` | Positive Go duration |
+| `shutdown_timeout` | `120s` | At least `request_timeout` (D-64) |
+| `max_body_bytes` | `4194304` | Positive 64-bit integer; enforcement is IR-020 |
+| `max_header_bytes` | `65536` | Positive platform integer; enforcement is IR-013/IR-020 |
+| `max_messages` | `512` | Positive platform integer; enforcement is IR-020 |
+| `max_tools` | `128` | Positive platform integer; enforcement is IR-020 |
+| `max_json_depth` | `32` | Positive platform integer; enforcement is IR-020 |
+| `trust_inbound_request_id` | `false` | Strict `true`/`false`; middleware is IR-014 |
+| `cors_allowed_origins` | empty | Exact http(s) origins, no credentials/path/query/fragment; ports 1–65535; `*` only outside production; middleware is IR-140 |
+| `enable_fake_provider` | `false` | Strict boolean; production refuses true; implementation is IR-022 |
+| `allow_insecure_provider_urls` | `false` | Strict boolean; production refuses true; URL/dial guards are IR-032/IR-036 |
+| `provider_url_allowlist` | empty | Exact hostnames or IPs, no schemes/ports/wildcards; URL enforcement is IR-036 |
+| `enable_pprof` | `false` | Strict boolean; production also requires acknowledgement; listener is IR-013 |
+| `pprof_acknowledge_risk` | `false` | Strict boolean |
+| `assume_tls_terminated` | `false` | Strict boolean; no TLS termination implemented here |
+| `log_prompts` | `false` | Must remain false in every environment |
+| `unsafe_allow_prompt_logging` | `false` | Must remain false in every environment; no override |
+
+Example runtime file:
+
+```yaml
+env: development
+log_level: debug
+http_addr: 127.0.0.1:8080
+metrics_addr: 127.0.0.1:9464
+request_timeout: 120s
+shutdown_timeout: 120s
+```
+
+The only implemented secret inputs are `INFERROUTE_API_KEY_PEPPER` and `INFERROUTE_IP_PEPPER`,
+or their `_FILE` alternatives. They are forbidden in YAML and flags. Supplying both sources,
+an empty secret or fewer than 32 bytes fails. Production refuses case-insensitive `dev-only`
+values. Mounted secret files are capped at 4 KiB; one terminal LF or CRLF is removed, all other
+bytes are preserved. Peppers remain optional until authentication (IR-070); the required-secret
+validation hook exists now. Secret formatting, slog, JSON and text serialization redact values.
+Configuration errors name fields and constraints without echoing values or file paths.
+
+### 4.2 Planned development environment
+
+The following includes later-phase storage and provider settings, **not all supported today**.
+Use the committed `.env.example` for the implemented runtime subset:
 
 ```bash
 INFERROUTE_ENV=development

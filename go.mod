@@ -7,3 +7,5 @@ module inferroute
 // Language version, not toolchain version. Deliberately behind the installed toolchain
 // (go1.27.0) so the module keeps building on the oldest supported Go (PROJECT_SPEC C4).
 go 1.23
+
+require go.yaml.in/yaml/v3 v3.0.5

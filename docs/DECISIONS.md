@@ -129,6 +129,18 @@ real alternative.
 | D-62 | CI uses SHA-pinned actions, Go 1.27.0, read-only repository permissions, and the same Makefile targets as local verification; security tools are pinned there to govulncheck v1.7.0 and Gitleaks v8.30.1 | IR-021 makes existing checks reproducible without exposing write credentials to pull requests | Floating action/tool versions and separate CI-only checks |
 | D-63 | Coverage checks use the Go statement profile: at least 80% overall and 90% for each package within router, reliability, provider, auth, and usage; no-statement packages do not invent coverage | Enforces the existing testing policy with one local/CI command; malformed or empty profiles fail | Rounded report percentages or unchecked uploaded reports |
 
+### 2.8 Configuration bootstrap (IR-011)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-64 | Canonical shutdown setting is `INFERROUTE_SHUTDOWN_TIMEOUT`, default 120 s, at least the non-streaming request timeout | Existing documents required 30 s to cover 120 s; correct that contradiction before the first implementation | A second `SHUTDOWN_GRACE` name or disabling the deadline invariant |
+| D-65 | Both content-logging switches must remain false in every environment | Enforces AGENTS.md and D-43; removes contradictory unsafe-override prose before implementation | Allowing development or acknowledged production prompt logging |
+| D-66 | Runtime YAML is a single flat mapping of the supported snake_case fields in the local deployment guide; flags use kebab-case, environment uses `INFERROUTE_` plus upper snake case; `-config` selects the file and `-check-config` validates without serving | One field catalogue keeps precedence and validation consistent; settings for later phases are added by their owning tasks | Implementing future registry, provider or storage configuration prematurely |
+| D-67 | Use `go.yaml.in/yaml/v3` v3.0.5 for YAML syntax only; reject unknown/duplicate fields, aliases, nulls, nested values and multiple documents; config files are capped at 1 MiB and secret files at 4 KiB | The stdlib has no YAML parser. YAML.org's stable v3 receives security fixes; its MIT/Apache-2.0 licensing is compatible. Own typed scalar parsing avoids YAML implicit boolean surprises | A home-grown YAML parser or the current v4 release candidate; revisit v4 when stable |
+| D-68 | Loader takes context and injected environment/file access; CLI arguments are parsed against the same field catalogue without echoing input. `Secret` exposes values only through explicit `Reveal`, and redacts formatting, structured logs, JSON and text marshaling | Configuration loads before logging and must not leak on malformed values, unknown keys or file errors. Secret sources are environment or `_FILE`, mutually exclusive, never YAML or flags | Logging raw parse errors, dumping config values or permitting command-line credentials |
+| D-69 | Peppers are optional until authentication (IR-070), but supplied values must be at least 32 bytes and production rejects `dev-only` values; `ValidatePeppers` supplies the required-secret hook now | Phase 1 defaults remain usable without implementing authentication; the later startup gate has one implementation | Requiring unused credentials to validate the Phase 1 skeleton |
+| D-70 | Batch the current Phase 1 continuation into a phase PR, while retaining task-sized commits, per-task verification and checkpoint pushes | Owner instruction on 2026-09-03: focus on implementation and prepare the proper PR at the end | Interrupting implementation with a separate PR for every task; skipping individual task gates |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

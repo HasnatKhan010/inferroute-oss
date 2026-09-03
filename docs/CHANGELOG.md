@@ -103,6 +103,12 @@ complete and the production deployment has been validated per
   patent grant. This also sets the compatibility rule for every future dependency: permissive
   licenses are acceptable, strong copyleft requires a superseding decision.
 
+### Fixed
+
+- A public readiness router constructed without its gate now fails closed with the existing 503
+  JSON response instead of panicking (IR-027). Server construction still requires an explicit
+  shared gate, so normal startup cannot silently lose drain coordination.
+
 ### Known limitations at this point
 
 - **The gateway serves nothing.** `bin/gateway` accepts `-version` and otherwise exits **1** with

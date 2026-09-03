@@ -76,7 +76,7 @@ lets a client poison log search for everyone.
 | Metric | Type | Labels | Purpose |
 |--------|------|--------|---------|
 | `inferroute_gateway_overhead_seconds` | histogram | `route` | Our latency excluding upstream — the P1 objective |
-| `inferroute_requests_by_outcome_total` | counter | `model`, `outcome` | `success`, `client_error`, `no_provider`, `all_failed`, `cache_hit`, `rate_limited`, `client_disconnect`, `timeout` |
+| `inferroute_requests_by_outcome_total` | counter | `model`, `outcome` | `success`, `client_error`, `no_provider`, `internal_error`, `all_failed`, `cache_hit`, `rate_limited`, `client_disconnect`, `timeout` |
 | `inferroute_attempts_per_request` | histogram | `model` | Retry/fallback amplification |
 
 **Provider layer** (Phase 2+)
@@ -245,10 +245,38 @@ upstream body). On multi-attempt requests, add `attempt_summary` as a compact ar
 3. Log a condition **once**, at the layer that decides the outcome. The same failure logged by
    the adapter, the router, and the handler produces three lines and a false picture of volume.
 4. Never log a secret, prompt, completion, tool payload, or raw upstream body (§0, enforced).
-5. No unbounded strings. Upstream messages are truncated to 512 bytes if logged at debug.
+5. No unbounded strings. Safe metadata strings are bounded to 512 bytes. Raw upstream messages
+   are never logged, including at debug; truncation would not make content safe.
 6. Sampling: `debug` may be sampled by request; `info` request lines are never sampled — the
    canonical line is the forensic record.
 7. Never log inside a tight loop or per-token in a stream. That is a self-inflicted outage.
+
+### 3.4 Phase 1 logging implementation
+
+IR-012 provides a logger factory with an injected writer and clock, request-scoped context
+loggers, and a once-only completion handle. Production request wiring is IR-013/IR-014.
+The caller supplies an already validated/generated request ID and registry-owned metadata;
+request headers, bodies, query strings and raw provider data are never metadata sources.
+
+Canonical completions are INFO even for client 400s and even when the ordinary log threshold
+is warn/error. Unavailable usage, cost and gateway-overhead measurements are `null`.
+The handle returns an output error and does not retry or claim successful delivery.
+Phase 1 completion outcomes are `success` for statuses below 400, `client_error` for 4xx,
+`no_provider` for `no_provider_available`, and `internal_error` for other 5xx (D-74).
+
+The handler allows the §3.2 metadata names plus `span_id` and `attempt_id` from §1.
+Raw errors, arbitrary objects, unknown attribute names and unknown event messages are redacted;
+`Secret` retains its own redaction. Custom `LogValue` methods are not executed, because a
+serializer could turn an object into sensitive text. Bound and grouped attributes pass through
+the same handler.
+Safe strings are limited to 512 bytes. This is defense against accidental logging, not permission
+to put sensitive text in a field whose name describes safe metadata. Only the fixed safe
+`error_message` text `request failed` is currently emitted; the underlying cause is never logged.
+
+Initial stable event messages: `request completed`, `gateway starting`, `gateway ready`,
+`gateway stopping`, `gateway stopped`, `shutdown deadline exceeded`, `panic recovered`.
+These names describe the allowed vocabulary; implementing lifecycle/panic emitters belongs to
+IR-013/IR-014. New metadata/event names require a documentation update in their owning task.
 
 ## 4. Tracing
 

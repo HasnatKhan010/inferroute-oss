@@ -141,6 +141,15 @@ real alternative.
 | D-69 | Peppers are optional until authentication (IR-070), but supplied values must be at least 32 bytes and production rejects `dev-only` values; `ValidatePeppers` supplies the required-secret hook now | Phase 1 defaults remain usable without implementing authentication; the later startup gate has one implementation | Requiring unused credentials to validate the Phase 1 skeleton |
 | D-70 | Batch the current Phase 1 continuation into a phase PR, while retaining task-sized commits, per-task verification and checkpoint pushes | Owner instruction on 2026-09-03: focus on implementation and prepare the proper PR at the end | Interrupting implementation with a separate PR for every task; skipping individual task gates |
 
+### 2.9 Logging bootstrap (IR-012)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-71 | The logger factory takes validated config, a writer and an injected `Now` function; request contexts carry their logger, and `StartRequest` returns a once-only completion handle | Keeps time/output deterministic and gives request owners one completion path, ready for IR-013/IR-014 wiring | A global logger, call-site time reads, or independently emitted completion lines |
+| D-72 | The redaction handler allows only documented metadata names and stable event messages; unknown names/messages, arbitrary objects and raw error values are redacted. Metadata strings are bounded to 512 bytes. Sensitive values must still use `Secret`, and callers must never put content into a metadata field | A key-name denylist alone misses new body/credential shapes. Handler protection covers `With`, groups and records before serialization | Serializing arbitrary maps/structs, forwarding exception strings, or permitting dynamic event text |
+| D-73 | Request completions are always INFO and bypass the ordinary level threshold; the once-only handle returns a write error without retrying. Unavailable usage/cost/overhead fields are null | The canonical request record is required even when ordinary logging is set to warn/error; zero would invent measured usage | Filtering the forensic record, emitting duplicates, or advertising unavailable measurements |
+| D-74 | Phase 1 log outcomes distinguish `success`, `client_error`, `no_provider` and `internal_error` from status and canonical error code | An internal gateway failure must not be mislabeled as failed provider attempts; later phases extend the classifier when their outcomes exist | A generic undocumented `error` value or labeling every 500 as `all_failed` |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

@@ -199,6 +199,13 @@ via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.
 the canonical request-completion line, and the redaction handler.
 **Dependencies.** IR-011.
 **Files.** `internal/observability/{log.go,redact.go}`.
+**Implementation plan (2026-09-03).** Add a logger factory using the validated level/format,
+injected output and clock function; a request-scoped context logger; and an idempotent request
+completion record with the documented schema. The handler redacts unknown messages/attributes,
+raw errors and arbitrary objects, including bound and grouped attributes. Verify one completion
+record through an actual local HTTP test fixture, including a client 400 and canary headers/body,
+and test concurrency, output failure, level filtering and serialization. Production listener
+wiring and request-ID generation remain IR-013/IR-014; metrics/tracing remain their own tasks.
 **Notes.** One log line per request at `info`, emitted at completion, with the exact field set
 in `OBSERVABILITY.md §3.2`. A client `400` is `info`, not `error` — mislabeled severity trains
 operators to ignore errors. The canary redaction test (K-06) starts here and grows with each

@@ -4,9 +4,10 @@ An OpenAI-compatible AI inference gateway and model router.
 
 > ## Current status: Phase 1 — the skeleton compiles; the gateway does not serve
 >
-> **No request has ever been served by this repository.** Nothing described below as "planned" is
-> implemented, and nothing has been built into a running system, benchmarked, or pointed at a real
-> provider. The binary that exists refuses to serve and says so.
+> **The gateway binary does not serve HTTP yet.** Configuration validation and the logging library
+> are implemented; logging has been verified through local HTTP test fixtures. Nothing described
+> as "planned" is implemented, benchmarked, or pointed at a real provider. Normal startup still
+> refuses to serve and names the missing listener task.
 >
 > What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
@@ -43,6 +44,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
 | GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
+| Structured logging library, request correlation, once-only completion and redaction | **Complete** (Phase 1, IR-012); production request wiring is IR-013/IR-014 |
 | Everything else — including serving a single request | **Not implemented** |
 
 ```

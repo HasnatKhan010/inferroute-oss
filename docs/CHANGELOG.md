@@ -26,6 +26,12 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Structured logging library (IR-012): JSON/text output, request-scoped loggers, one INFO
+  completion per request even under concurrent cleanup and warn/error thresholds, and explicit
+  nulls for unavailable measurements. The handler redacts unknown metadata, dynamic messages,
+  errors and objects without invoking custom serializers. Verified with real local HTTP test
+  requests; production listener/request-ID wiring remains IR-013/IR-014.
+
 - Typed runtime configuration (IR-011): defaults, bounded YAML, environment and flags with
   fail-fast validation. `gateway -check-config` verifies settings without serving. Secrets come
   only from environment/mounted files and redact in formatting, logs and serialization.

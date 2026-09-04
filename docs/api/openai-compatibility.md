@@ -1,6 +1,6 @@
 # OpenAI Compatibility
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; strict chat request types/decoder implemented by IR-016)
 Last updated: 2026-09-01
 Related: [ADR-0002](../adr/0002-openai-compatible-api-as-the-contract.md)
 

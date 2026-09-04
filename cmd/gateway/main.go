@@ -5,8 +5,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"inferroute/internal/api"
+	"inferroute/internal/api/middleware"
 	"inferroute/internal/config"
 	"inferroute/internal/observability"
 	"io"
@@ -85,8 +87,10 @@ func runWithConfig(ctx context.Context, args []string, stdout, _ io.Writer, opts
 	if err != nil {
 		return err
 	}
+	public := middleware.RequestIDMiddleware(loaded.Config.TrustInboundRequestID, middleware.UUIDv7(now, rand.Reader), logger.Slog(),
+		middleware.RecoverMiddleware(metrics, logger.Slog(), api.NewPublicRouter(readiness)))
 	server, err := api.NewServer(&loaded.Config, api.ServerDeps{
-		Public: api.NewPublicRouter(readiness), Internal: internal,
+		Public: public, Internal: internal,
 		Readiness: readiness, Logger: logger.Slog(),
 	})
 	if err != nil {

@@ -71,7 +71,7 @@ Connection accepted on the public listener. `net/http` limits apply:
 ### Stage 2 — Request ID generated
 
 A ULID/UUIDv7 `request_id` is generated. If an inbound `X-Request-Id` is present **and**
-`INFERROUTE_TRUST_INBOUND_REQUEST_ID=true` **and** it matches `^[A-Za-z0-9_-]{8,64}$`,
+`INFERROUTE_TRUST_INBOUND_REQUEST_ID=true` **and** it matches `^[A-Za-z0-9_.:-]{8,64}$`,
 it is adopted; otherwise it is ignored (never trusted by default, never echoed unvalidated).
 
 The ID is placed in the request context, the response header `X-Request-Id`, every log

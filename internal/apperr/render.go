@@ -27,7 +27,7 @@ func Render(w http.ResponseWriter, requestID string, err error) {
 	}
 	spec, known := specifications[canonical.Code]
 	if !known || canonical.Type != spec.typeName || canonical.HTTPStatus != spec.status {
-		canonical = New(CodeInternal)
+		canonical = newError(CodeInternal)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Request-Id", requestID)

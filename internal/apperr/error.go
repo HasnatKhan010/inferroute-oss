@@ -33,8 +33,9 @@ func (e *Error) Is(target error) bool {
 	return ok && e != nil && other != nil && e.Code != "" && e.Code == other.Code
 }
 
-// New returns the documented default for code. Unknown codes fail closed as internal_error.
-func New(code Code) *Error {
+// newError returns the documented default for code. Keeping catalogue lookup
+// private forces callers through the semantic constructors below.
+func newError(code Code) *Error {
 	spec, ok := specifications[code]
 	if !ok {
 		spec = specifications[CodeInternal]
@@ -43,23 +44,124 @@ func New(code Code) *Error {
 	return &Error{Code: code, Type: spec.typeName, HTTPStatus: spec.status, Message: spec.message}
 }
 
-// InvalidParam supplies the documented invalid_parameter_value code for a named field.
-func InvalidParam(param, message string) *Error {
-	err := New(CodeInvalidParameterValue)
+func withParam(err *Error, param string) *Error {
 	err.Param = param
+	return err
+}
+
+func withMessage(err *Error, message string) *Error {
 	if message != "" {
 		err.Message = message
 	}
 	return err
 }
 
-// NotFound supplies the documented not_found code.
-func NotFound() *Error { return New(CodeNotFound) }
+func withRetryAfter(err *Error, retryAfter time.Duration) *Error {
+	err.RetryAfter = retryAfter
+	return err
+}
 
-// Internal wraps an unexpected failure without exposing it to clients.
-func Internal(cause error) *Error {
-	err := New(CodeInternal)
+func InvalidJSON() *Error                  { return newError(CodeInvalidJSON) }
+func UnknownParameter(param string) *Error { return withParam(newError(CodeUnknownParameter), param) }
+
+func UnsupportedParameter(param string) *Error {
+	return withParam(newError(CodeUnsupportedParameter), param)
+}
+
+func MissingParameter(param string) *Error { return withParam(newError(CodeMissingParameter), param) }
+
+func MessagesEmpty() *Error           { return withParam(newError(CodeMessagesEmpty), "messages") }
+func InvalidRole(param string) *Error { return withParam(newError(CodeInvalidRole), param) }
+func InvalidMessageContent(param string) *Error {
+	return withParam(newError(CodeInvalidMessageContent), param)
+}
+
+func InvalidToolDefinition(param string) *Error {
+	return withParam(newError(CodeInvalidToolDefinition), param)
+}
+
+func InvalidResponseFormat(param string) *Error {
+	return withParam(newError(CodeInvalidResponseFormat), param)
+}
+
+func StreamingNotEnabled() *Error    { return withParam(newError(CodeStreamingNotEnabled), "stream") }
+func ContentFilter() *Error          { return newError(CodeContentFilter) }
+func ConflictingCredentials() *Error { return newError(CodeConflictingCredentials) }
+func InvalidModelFormat(param string) *Error {
+	return withParam(newError(CodeInvalidModelFormat), param)
+}
+func InvalidAPIKey() *Error        { return newError(CodeInvalidAPIKey) }
+func InsufficientScope() *Error    { return newError(CodeInsufficientScope) }
+func ModelAccessDenied() *Error    { return newError(CodeModelAccessDenied) }
+func AdminRequired() *Error        { return newError(CodeAdminRequired) }
+func ModelNotFound() *Error        { return newError(CodeModelNotFound) }
+func NotFound() *Error             { return newError(CodeNotFound) }
+func MethodNotAllowed() *Error     { return newError(CodeMethodNotAllowed) }
+func PayloadTooLarge() *Error      { return newError(CodePayloadTooLarge) }
+func UnsupportedMediaType() *Error { return newError(CodeUnsupportedMediaType) }
+func Internal(cause error) *Error  { err := newError(CodeInternal); err.Cause = cause; return err }
+func Upstream(cause error) *Error  { err := newError(CodeUpstream); err.Cause = cause; return err }
+func UpstreamInvalidResponse(cause error) *Error {
+	err := newError(CodeUpstreamInvalidResponse)
 	err.Cause = cause
+	return err
+}
+
+func ProviderConfiguration(cause error) *Error {
+	err := newError(CodeProviderConfiguration)
+	err.Cause = cause
+	return err
+}
+
+func GatewayTimeout(cause error) *Error {
+	err := newError(CodeGatewayTimeout)
+	err.Cause = cause
+	return err
+}
+
+func TooManyItems(param, message string) *Error {
+	return withMessage(withParam(newError(CodeTooManyItems), param), message)
+}
+
+func ContextLengthExceeded(message string) *Error {
+	return withMessage(newError(CodeContextLengthExceeded), message)
+}
+
+func MaxTokensTooLarge(param, message string) *Error {
+	return withMessage(withParam(newError(CodeMaxTokensTooLarge), param), message)
+}
+
+func UnsupportedCapability(param, message string) *Error {
+	return withMessage(withParam(newError(CodeUnsupportedCapability), param), message)
+}
+
+func RateLimitExceeded(retryAfter time.Duration) *Error {
+	return withRetryAfter(newError(CodeRateLimitExceeded), retryAfter)
+}
+
+func QuotaExceeded(retryAfter time.Duration) *Error {
+	return withRetryAfter(newError(CodeQuotaExceeded), retryAfter)
+}
+
+func ProviderRateLimited(retryAfter time.Duration) *Error {
+	return withRetryAfter(newError(CodeProviderRateLimited), retryAfter)
+}
+
+func NoProviderAvailable(retryAfter time.Duration) *Error {
+	return withRetryAfter(newError(CodeNoProviderAvailable), retryAfter)
+}
+
+func ServiceUnavailable(retryAfter time.Duration) *Error {
+	return withRetryAfter(newError(CodeServiceUnavailable), retryAfter)
+}
+
+// InvalidParam supplies the documented invalid_parameter_value code for a named field.
+func InvalidParam(param, message string) *Error {
+	err := newError(CodeInvalidParameterValue)
+	err.Param = param
+	if message != "" {
+		err.Message = message
+	}
 	return err
 }
 

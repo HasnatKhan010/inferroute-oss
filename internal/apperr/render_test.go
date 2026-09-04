@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -24,11 +26,41 @@ func TestAllCodesAreDocumented(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	documented := documentedCatalogueCodes(t, string(document))
+	implemented := make(map[Code]struct{}, len(AllCodes()))
 	for _, code := range AllCodes() {
-		if !strings.Contains(string(document), "`"+string(code)+"`") {
-			t.Errorf("emitted code %q is absent from docs/api/errors.md", code)
+		implemented[code] = struct{}{}
+	}
+	if !reflect.DeepEqual(documented, implemented) {
+		t.Fatalf("documented catalogue does not match implementation: documented=%v implemented=%v", documented, implemented)
+	}
+}
+
+func documentedCatalogueCodes(t *testing.T, document string) map[Code]struct{} {
+	t.Helper()
+	start := strings.Index(document, "## 3. Catalogue")
+	end := strings.Index(document, "### Non-standard, logged only")
+	if start < 0 || end <= start {
+		t.Fatal("documented catalogue boundaries are missing")
+	}
+	codeCell := regexp.MustCompile("^`([a-z][a-z0-9_]+)`$")
+	types := map[string]bool{
+		"invalid_request_error": true, "authentication_error": true, "permission_error": true,
+		"not_found_error": true, "rate_limit_error": true, "api_error": true,
+	}
+	codes := make(map[Code]struct{})
+	for _, line := range strings.Split(document[start:end], "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(line), "|") {
+			continue
+		}
+		for _, cell := range strings.Split(line, "|") {
+			match := codeCell.FindStringSubmatch(strings.TrimSpace(cell))
+			if len(match) == 2 && match[1] != "code" && match[1] != "type" && !types[match[1]] {
+				codes[Code(match[1])] = struct{}{}
+			}
 		}
 	}
+	return codes
 }
 
 func TestRenderCatalogue(t *testing.T) {
@@ -48,7 +80,7 @@ func TestRenderCatalogue(t *testing.T) {
 		t.Run(string(code), func(t *testing.T) {
 			t.Parallel()
 			recorder := httptest.NewRecorder()
-			Render(recorder, "018f9e9d-1234-7abc-8def-0123456789ab", New(code))
+			Render(recorder, "018f9e9d-1234-7abc-8def-0123456789ab", newError(code))
 			want, ok := golden[code]
 			if !ok {
 				t.Fatalf("missing golden response for %q", code)
@@ -62,12 +94,16 @@ func TestRenderCatalogue(t *testing.T) {
 			if got := recorder.Header().Get("Content-Type"); got != "application/json" {
 				t.Fatalf("content type = %q", got)
 			}
-			if !strings.Contains(recorder.Body.String(), `"code":"`+string(code)+`"`) {
-				t.Fatalf("body does not contain code: %s", recorder.Body.String())
+			var got envelope
+			if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
+				t.Fatalf("decode rendered body: %v", err)
 			}
-			if !strings.Contains(recorder.Body.String(), `"type":"`+string(want.Type)+`"`) ||
-				!strings.Contains(recorder.Body.String(), `"message":"`+want.Message+`"`) {
-				t.Fatalf("body does not match golden response: %s", recorder.Body.String())
+			wantEnvelope := envelope{Error: responseError{
+				Message: want.Message, Type: want.Type, Code: code,
+				RequestID: "018f9e9d-1234-7abc-8def-0123456789ab",
+			}}
+			if !reflect.DeepEqual(got, wantEnvelope) {
+				t.Fatalf("body = %#v, want %#v", got, wantEnvelope)
 			}
 		})
 	}
@@ -87,10 +123,10 @@ func TestRenderDoesNotLeakCauseAndFailsClosed(t *testing.T) {
 func TestErrorSupportsIsAsAndRetryAfter(t *testing.T) {
 	t.Parallel()
 	cause := errors.New("private cause")
-	err := New(CodeRateLimitExceeded)
+	err := newError(CodeRateLimitExceeded)
 	err.Cause = cause
 	err.RetryAfter = 3 * time.Second
-	if !errors.Is(err, cause) || !errors.Is(err, New(CodeRateLimitExceeded)) {
+	if !errors.Is(err, cause) || !errors.Is(err, newError(CodeRateLimitExceeded)) {
 		t.Fatal("errors.Is did not preserve cause and stable code")
 	}
 	wrapped := errors.Join(errors.New("context"), err)

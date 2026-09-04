@@ -81,7 +81,7 @@ func TestRecoverMiddlewareRendersAndCountsPanic(t *testing.T) {
 	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/panic", nil))
 	if recorder.Code != http.StatusInternalServerError || recorder.Header().Get(requestIDHeader) == "" ||
 		strings.Contains(recorder.Body.String(), "private-panic-canary") || strings.Contains(logs.String(), "private-panic-canary") ||
-		!strings.Contains(logs.String(), "stack=") {
+		!strings.Contains(logs.String(), "stack=") || !strings.Contains(logs.String(), "request_id=018f9e9d-1234-7abc-8def-0123456789ab") {
 		t.Fatalf("panic response leaked or lacked correlation: status=%d headers=%v body=%s logs=%s", recorder.Code, recorder.Header(), recorder.Body.String(), logs.String())
 	}
 	metricsResponse := httptest.NewRecorder()

@@ -162,6 +162,12 @@ real alternative.
 | D-80 | Transport parsing failures precede the application error renderer: oversized headers receive stdlib plain-text 431 and header-read timeouts close the connection, without a request ID | A malformed or over-limit HTTP request never reaches middleware; IR-013's live 80 KiB header test observes 431 | Claiming every transport error has an application envelope or implementing a second HTTP parser |
 | D-81 | A public router given a nil readiness gate returns the existing 503 not_ready response; NewServer still requires an explicit shared gate | PR #5 review identified a handler panic in direct router use; absence must never signal readiness | Allocating a second gate, returning success or relaxing startup validation |
 
+### 2.11 Strict chat request validation (IR-016)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-82 | Function names in chat tools, tool calls and named tool choices must match `^[A-Za-z0-9_-]{1,64}$`; nested wire objects reject unknown fields while JSON Schema bodies remain opaque JSON objects | The authoritative lifecycle requires a bounded tool-name pattern, and schemas need arbitrary user-defined keywords while protocol objects must fail loudly on typos | Accepting unbounded/provider-specific names, silently ignoring nested fields, or rejecting valid custom JSON Schema keywords |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

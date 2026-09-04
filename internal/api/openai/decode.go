@@ -6,6 +6,7 @@ import (
 	"errors"
 	"inferroute/internal/apperr"
 	"io"
+	"strconv"
 	"strings"
 )
 
@@ -21,8 +22,8 @@ func Decode(data []byte, maxDepth int) (ChatCompletionRequest, error) {
 	decoder.DisallowUnknownFields()
 	var request ChatCompletionRequest
 	if err := decoder.Decode(&request); err != nil {
-		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			return ChatCompletionRequest{}, apperr.UnknownParameter("")
+		if param, ok := unknownField(err); ok {
+			return ChatCompletionRequest{}, apperr.UnknownParameter(param)
 		}
 		return ChatCompletionRequest{}, apperr.InvalidJSON()
 	}
@@ -31,6 +32,16 @@ func Decode(data []byte, maxDepth int) (ChatCompletionRequest, error) {
 		return ChatCompletionRequest{}, apperr.InvalidJSON()
 	}
 	return request, nil
+}
+
+func unknownField(err error) (string, bool) {
+	const prefix = "json: unknown field "
+	value, ok := strings.CutPrefix(err.Error(), prefix)
+	if !ok {
+		return "", false
+	}
+	field, unquoteErr := strconv.Unquote(value)
+	return field, unquoteErr == nil
 }
 
 func depth(data []byte, maxDepth int) error {

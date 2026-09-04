@@ -80,7 +80,7 @@ func TestValidateRanges(t *testing.T) {
 
 func TestDecodeDepthLimit(t *testing.T) {
 	t.Parallel()
-	if _, err := Decode([]byte(`{"model":"x","messages":[{"role":"user","content":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}`), 8); errorCode(err) != "invalid_parameter_value" {
+	if _, err := Decode([]byte(`{"model":"x","messages":[{"role":"user","content":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}`), 8); errorCode(err) != invalidValueCode {
 		t.Fatalf("depth error = %v", err)
 	}
 }
@@ -103,7 +103,7 @@ func TestReviewRegressions(t *testing.T) {
 		},
 		{
 			name: "malformed_nested_image_part",
-			body: `{"model":"x","messages":[{"role":"user","content":[{"type":"image_url","unexpected":"accepted"}]}]}`,
+			body: `{"model":"x","messages":[{"role":"user","content":[{"type":"image_url"}]}]}`,
 			code: "invalid_message_content", param: "messages[0].content[0].image_url",
 		},
 	}

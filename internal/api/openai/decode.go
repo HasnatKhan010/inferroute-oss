@@ -22,13 +22,13 @@ func Decode(data []byte, maxDepth int) (ChatCompletionRequest, error) {
 	var request ChatCompletionRequest
 	if err := decoder.Decode(&request); err != nil {
 		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			return ChatCompletionRequest{}, apperr.New(apperr.CodeUnknownParameter)
+			return ChatCompletionRequest{}, apperr.UnknownParameter("")
 		}
-		return ChatCompletionRequest{}, apperr.New(apperr.CodeInvalidJSON)
+		return ChatCompletionRequest{}, apperr.InvalidJSON()
 	}
 	var extra any
 	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		return ChatCompletionRequest{}, apperr.New(apperr.CodeInvalidJSON)
+		return ChatCompletionRequest{}, apperr.InvalidJSON()
 	}
 	return request, nil
 }
@@ -42,13 +42,13 @@ func depth(data []byte, maxDepth int) error {
 			return nil
 		}
 		if err != nil {
-			return apperr.New(apperr.CodeInvalidJSON)
+			return apperr.InvalidJSON()
 		}
 		switch token {
 		case json.Delim('{'), json.Delim('['):
 			level++
 			if level > maxDepth {
-				return apperr.New(apperr.CodeInvalidParameterValue)
+				return apperr.InvalidParam("body", "JSON nesting exceeds the configured limit.")
 			}
 		case json.Delim('}'), json.Delim(']'):
 			level--

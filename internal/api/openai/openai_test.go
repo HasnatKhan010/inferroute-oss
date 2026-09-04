@@ -85,6 +85,46 @@ func TestDecodeDepthLimit(t *testing.T) {
 	}
 }
 
+func TestReviewRegressions(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, body  string
+		code, param string
+	}{
+		{
+			name: "unknown_field_names_parameter",
+			body: `{"model":"x","messages":[{"role":"user","content":"x"}],"typo":true}`,
+			code: "unknown_parameter", param: "typo",
+		},
+		{
+			name: "known_unsupported_field",
+			body: `{"model":"x","messages":[{"role":"user","content":"x"}],"logit_bias":{}}`,
+			code: "unsupported_parameter", param: "logit_bias",
+		},
+		{
+			name: "malformed_nested_image_part",
+			body: `{"model":"x","messages":[{"role":"user","content":[{"type":"image_url","unexpected":"accepted"}]}]}`,
+			code: "invalid_message_content", param: "messages[0].content[0].image_url",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			request, err := Decode([]byte(tc.body), 32)
+			if err == nil {
+				err = request.Validate()
+			}
+			canonical, ok := apperr.As(err)
+			if !ok {
+				t.Fatalf("error = %v, want canonical %s", err, tc.code)
+			}
+			if string(canonical.Code) != tc.code || canonical.Param != tc.param {
+				t.Fatalf("code/param = %s/%q, want %s/%q", canonical.Code, canonical.Param, tc.code, tc.param)
+			}
+		})
+	}
+}
+
 func FuzzDecode(f *testing.F) {
 	f.Add([]byte(`{"model":"x","messages":[{"role":"user","content":"x"}]}`))
 	f.Add([]byte(`{"model":`))

@@ -11,7 +11,7 @@ func (r *ChatCompletionRequest) Validate() error {
 		return apperr.InvalidParam("model", "model is required.")
 	}
 	if len(r.Messages) == 0 {
-		return apperr.New(apperr.CodeMessagesEmpty)
+		return apperr.MessagesEmpty()
 	}
 	if r.MaxTokens != nil && r.MaxCompletionTokens != nil {
 		return apperr.InvalidParam("max_tokens", "max_tokens and max_completion_tokens cannot both be set.")
@@ -23,17 +23,17 @@ func (r *ChatCompletionRequest) Validate() error {
 		return apperr.InvalidParam("top_p", "top_p must be greater than 0 and at most 1.")
 	}
 	if r.N != nil && *r.N != 1 {
-		return apperr.New(apperr.CodeUnsupportedParameter)
+		return apperr.UnsupportedParameter("n")
 	}
 	if r.Stream {
-		return apperr.New(apperr.CodeStreamingNotEnabled)
+		return apperr.StreamingNotEnabled()
 	}
 	for _, message := range r.Messages {
 		if message.Role != "system" && message.Role != "user" && message.Role != "assistant" && message.Role != "tool" && message.Role != "developer" {
-			return apperr.New(apperr.CodeInvalidRole)
+			return apperr.InvalidRole("messages.role")
 		}
 		if len(message.Content) == 0 || string(message.Content) == "null" {
-			return apperr.New(apperr.CodeInvalidMessageContent)
+			return apperr.InvalidMessageContent("messages.content")
 		}
 		var text string
 		if json.Unmarshal(message.Content, &text) != nil {
@@ -41,11 +41,11 @@ func (r *ChatCompletionRequest) Validate() error {
 				Type string `json:"type"`
 			}
 			if json.Unmarshal(message.Content, &parts) != nil || len(parts) == 0 {
-				return apperr.New(apperr.CodeInvalidMessageContent)
+				return apperr.InvalidMessageContent("messages.content")
 			}
 			for _, part := range parts {
 				if part.Type != "text" && part.Type != "image_url" {
-					return apperr.New(apperr.CodeInvalidMessageContent)
+					return apperr.InvalidMessageContent("messages.content")
 				}
 			}
 		}

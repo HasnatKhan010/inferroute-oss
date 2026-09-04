@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const testInboundID = "client:request-01"
+const testInboundID = "client-request_01"
 
 func TestRequestIDMiddlewareTrustAndValidation(t *testing.T) {
 	t.Parallel()
@@ -31,7 +31,9 @@ func TestRequestIDMiddlewareTrustAndValidation(t *testing.T) {
 	}{
 		{name: "trusted_valid", inbound: testInboundID, want: testInboundID, trust: true},
 		{name: "trusted_invalid", inbound: "bad space", want: generated, trust: true},
-		{name: "untrusted_valid", inbound: "client:request-01", want: generated, trust: false},
+		{name: "trusted_undocumented_colon", inbound: "client:request-01", want: generated, trust: true},
+		{name: "trusted_undocumented_dot", inbound: "client.request-01", want: generated, trust: true},
+		{name: "untrusted_valid", inbound: testInboundID, want: generated, trust: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -71,17 +73,20 @@ func TestRecoverMiddlewareRendersAndCountsPanic(t *testing.T) {
 	}
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /panic", func(http.ResponseWriter, *http.Request) { panic("private-panic-canary") })
 	handler := RequestIDMiddleware(true, func() string { return "018f9e9d-1234-7abc-8def-0123456789ab" }, logger,
-		RecoverMiddleware(metrics, logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("private-panic-canary") })))
+		RecoverMiddleware(metrics, logger, mux))
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/panic", nil))
 	if recorder.Code != http.StatusInternalServerError || recorder.Header().Get(requestIDHeader) == "" ||
-		strings.Contains(recorder.Body.String(), "private-panic-canary") || strings.Contains(logs.String(), "private-panic-canary") {
+		strings.Contains(recorder.Body.String(), "private-panic-canary") || strings.Contains(logs.String(), "private-panic-canary") ||
+		!strings.Contains(logs.String(), "stack=") || !strings.Contains(logs.String(), "request_id=018f9e9d-1234-7abc-8def-0123456789ab") {
 		t.Fatalf("panic response leaked or lacked correlation: status=%d headers=%v body=%s logs=%s", recorder.Code, recorder.Header(), recorder.Body.String(), logs.String())
 	}
 	metricsResponse := httptest.NewRecorder()
 	metrics.ServeHTTP(metricsResponse, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/metrics", nil))
-	if !strings.Contains(metricsResponse.Body.String(), `inferroute_panics_recovered_total{route="unmatched"} 1`) {
+	if !strings.Contains(metricsResponse.Body.String(), `inferroute_panics_recovered_total{route="GET /panic"} 1`) {
 		t.Fatalf("panic counter missing: %s", metricsResponse.Body.String())
 	}
 }

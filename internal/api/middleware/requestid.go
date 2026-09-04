@@ -17,7 +17,7 @@ import (
 
 const requestIDHeader = "X-Request-Id"
 
-var validRequestID = regexp.MustCompile(`^[A-Za-z0-9_.:-]{8,64}$`)
+var validRequestID = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
 
 type requestIDKey struct{}
 

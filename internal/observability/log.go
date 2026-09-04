@@ -57,6 +57,11 @@ func FromContext(ctx context.Context) (*slog.Logger, bool) {
 	return logger, ok
 }
 
+// WithRequestID binds the canonical request logger to ctx for middleware-owned requests.
+func WithRequestID(ctx context.Context, logger *slog.Logger, requestID string) context.Context {
+	return context.WithValue(ctx, loggerKey{}, logger.With(slog.String("request_id", requestID)))
+}
+
 // RequestLog owns the single completion emission for a request. It may be
 // completed concurrently or from multiple cleanup paths; only the first writes.
 type RequestLog struct {

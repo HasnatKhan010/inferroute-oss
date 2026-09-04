@@ -27,7 +27,7 @@ func TestMetricsAreIsolatedAndProcessOnly(t *testing.T) {
 			t.Fatal("build/start gauges missing")
 		}
 		for _, line := range strings.Split(body, "\n") {
-			if strings.HasPrefix(line, "inferroute_") && !strings.HasPrefix(line, "inferroute_build_info") && !strings.HasPrefix(line, "inferroute_start_time_seconds") {
+			if strings.HasPrefix(line, "inferroute_") && !strings.HasPrefix(line, "inferroute_build_info") && !strings.HasPrefix(line, "inferroute_start_time_seconds") && !strings.HasPrefix(line, "inferroute_panics_recovered") {
 				t.Fatalf("future-phase metric registered: %s", line)
 			}
 		}

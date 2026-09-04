@@ -1,13 +1,14 @@
 # API Errors
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; canonical renderer implemented by IR-015)
 Last updated: 2026-09-01
 
 One error envelope, one rendering function, one catalogue. Handlers never construct error
 bodies inline.
 
-IR-013 currently serves only the bootstrap readiness gate and operational endpoints; the
-application error renderer remains IR-015. Transport failures rejected by Go's HTTP server
+IR-013 currently serves only the bootstrap readiness gate and operational endpoints; IR-015
+implements the canonical error type and renderer, but no public route is wired through it yet.
+Transport failures rejected by Go's HTTP server
 before a handler runs cannot carry this envelope or a request ID. In particular, oversized
 headers return plain-text `431 Request Header Fields Too Large`; header-read timeout closes
 the connection. Unknown routes currently use stdlib 404 until the canonical route layer lands.

@@ -63,21 +63,27 @@ func withRetryAfter(err *Error, retryAfter time.Duration) *Error {
 
 func InvalidJSON() *Error                  { return newError(CodeInvalidJSON) }
 func UnknownParameter(param string) *Error { return withParam(newError(CodeUnknownParameter), param) }
+
 func UnsupportedParameter(param string) *Error {
 	return withParam(newError(CodeUnsupportedParameter), param)
 }
+
 func MissingParameter(param string) *Error { return withParam(newError(CodeMissingParameter), param) }
-func MessagesEmpty() *Error                { return withParam(newError(CodeMessagesEmpty), "messages") }
-func InvalidRole(param string) *Error      { return withParam(newError(CodeInvalidRole), param) }
+
+func MessagesEmpty() *Error           { return withParam(newError(CodeMessagesEmpty), "messages") }
+func InvalidRole(param string) *Error { return withParam(newError(CodeInvalidRole), param) }
 func InvalidMessageContent(param string) *Error {
 	return withParam(newError(CodeInvalidMessageContent), param)
 }
+
 func InvalidToolDefinition(param string) *Error {
 	return withParam(newError(CodeInvalidToolDefinition), param)
 }
+
 func InvalidResponseFormat(param string) *Error {
 	return withParam(newError(CodeInvalidResponseFormat), param)
 }
+
 func StreamingNotEnabled() *Error    { return withParam(newError(CodeStreamingNotEnabled), "stream") }
 func ContentFilter() *Error          { return newError(CodeContentFilter) }
 func ConflictingCredentials() *Error { return newError(CodeConflictingCredentials) }
@@ -100,11 +106,13 @@ func UpstreamInvalidResponse(cause error) *Error {
 	err.Cause = cause
 	return err
 }
+
 func ProviderConfiguration(cause error) *Error {
 	err := newError(CodeProviderConfiguration)
 	err.Cause = cause
 	return err
 }
+
 func GatewayTimeout(cause error) *Error {
 	err := newError(CodeGatewayTimeout)
 	err.Cause = cause

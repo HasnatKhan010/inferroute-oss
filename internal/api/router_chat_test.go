@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"inferroute/internal/api/middleware"
 	"log/slog"
@@ -17,7 +18,7 @@ func TestChatCompletionsSkeleton(t *testing.T) {
 		middleware.RecoverMiddleware(nil, slog.Default(), NewPublicRouter(nil)))
 	for _, test := range []struct {
 		name, body, code, param string
-		status                   int
+		status                 int
 	}{
 		{
 			name: "valid_request_has_no_fabricated_completion",
@@ -33,7 +34,7 @@ func TestChatCompletionsSkeleton(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewBufferString(test.body))
+			request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/chat/completions", bytes.NewBufferString(test.body))
 			handler.ServeHTTP(recorder, request)
 			if recorder.Code != test.status {
 				t.Fatalf("status = %d, want %d: %s", recorder.Code, test.status, recorder.Body.String())

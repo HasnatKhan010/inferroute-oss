@@ -282,8 +282,8 @@ Initial stable event messages: `request completed`, `gateway starting`, `gateway
 IR-013 emits lifecycle events, forced-close/flush errors, sanitized HTTP server diagnostics and
 the production TLS-termination warning. `public_addr` and `internal_addr` contain bound socket
 addresses at startup; `listener` is the fixed value `public` or `internal`. Raw stdlib diagnostics
-are discarded because panic text can expose content. Application-ready and recovery emitters
-remain IR-018/IR-014. New metadata/event names require documentation in their owning task.
+are discarded because panic text can expose content. Recovery emitters remain IR-014. New
+metadata/event names require documentation in their owning task.
 
 ## 4. Tracing
 
@@ -387,9 +387,9 @@ noise**, and noise gets muted, which is how real alerts get missed.
 | `/health` | The process is alive and its HTTP stack works | Only if the process is broken. Never depends on Postgres, Redis, or providers — a liveness probe that checks dependencies restarts healthy pods during a dependency outage, turning a partial outage into a total one. |
 | `/ready` | This instance should receive traffic | Config invalid, no registry snapshot loaded, or shutdown in progress. **Not** when Redis is down or a provider is unhealthy — those are `degraded`, still serving. |
 
-`/ready` returns `{"status":"ok"|"degraded", "checks":{…}}` with 200 for both, and 503 only for
-genuine unreadiness. Detail is minimal on the public listener; the internal listener may expose
-more.
+`/ready` returns `{"status":"ready"|"degraded"|"not_ready", "checks":{…}}`; ready and degraded
+return 200, and not_ready returns 503 only for genuine unreadiness. Detail is minimal on the public
+listener; the internal listener may expose more.
 
 ## 8. Cost observability
 

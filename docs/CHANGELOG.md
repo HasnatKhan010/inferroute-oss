@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Health and readiness endpoints (IR-018): `/health` returns a dependency-free liveness result;
+  `/ready` reports named application checks as ready, degraded, or not ready and fails closed during
+  startup and irreversible drain. The gateway remains not ready until its registry is configured.
+
 - Chat completions Phase 1 endpoint (IR-017): `POST /v1/chat/completions` strictly decodes and
   validates JSON, enforces the configured body limit, and returns canonical request-correlated
   errors for invalid media types, methods, bodies, and requests. Valid requests honestly return

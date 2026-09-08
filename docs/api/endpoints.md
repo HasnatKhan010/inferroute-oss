@@ -9,10 +9,9 @@ OpenAI field-level compatibility in [openai-compatibility.md](openai-compatibili
 Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal
 listener `:9464` is separate and must never be exposed publicly.
 
-IR-013 implements internal `/metrics` (process collectors and build/start gauges), optional
-internal `/debug/pprof/`, and public `/ready` with `Cache-Control: no-store` and JSON
-`{"status":"not_ready"}` (503). The readiness gate starts false until IR-018 supplies application
-checks and becomes permanently false during drain. IR-014 now supplies request IDs and panic
+IR-013 implements internal `/metrics` (process collectors and build/start gauges) and optional
+internal `/debug/pprof/`. IR-018 implements public `/health` and `/ready`; readiness starts with
+config `ok` and registry `not_ready`, and becomes permanently false during drain. IR-014 supplies request IDs and panic
 recovery on the public listener; IR-015 supplies canonical API errors. IR-017 wires
 `POST /v1/chat/completions`: a valid, non-streaming request returns the canonical 503
 `no_provider_available` envelope until Phase 2 configures providers, while invalid requests return
@@ -243,10 +242,10 @@ not-permitted models return `404 model_not_found` (not `403`, to avoid disclosin
 Liveness only: is this process running and able to serve HTTP? Never touches dependencies.
 
 ```json
-{"status": "ok", "version": "0.1.0", "commit": "abc1234", "uptime_seconds": 3600}
+{"status": "ok"}
 ```
 
-Always `200` while the process is alive. Unauthenticated. No dependency detail — health
+Always `200` while the process is alive. Unauthenticated. No version, build, uptime, or dependency detail — health
 endpoints are internet-reachable in many deployments and must not be reconnaissance tools.
 
 ## 7. `GET /ready`
@@ -259,16 +258,14 @@ Readiness: should the load balancer send traffic here?
   "checks": {
     "config": "ok",
     "registry": "ok",
-    "postgres": "ok",
-    "redis": "ok",
-    "providers": "1/2 healthy"
+    "registry": "not_ready"
   }
 }
 ```
 
 | Condition | Status |
 |-----------|--------|
-| All required dependencies reachable and registry loaded | `200 ready` |
+| All registered required checks pass | `200 ready` |
 | A required dependency unreachable **at boot** (never yet succeeded) | `503 not_ready` |
 | A required dependency lost **after** boot, degradation path active | `200 ready` with `"status":"degraded"` and the failing check named |
 | Zero healthy providers | `200 ready`, `"status":"degraded"` — the gateway still answers `/v1/models` and returns honest 503s |

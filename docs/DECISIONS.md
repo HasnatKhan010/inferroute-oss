@@ -168,6 +168,12 @@ real alternative.
 |---|----------|--------|---------------------|
 | D-82 | Function names in chat tools, tool calls and named tool choices must match `^[A-Za-z0-9_-]{1,64}$`; nested wire objects reject unknown fields while JSON Schema bodies remain opaque JSON objects | The authoritative lifecycle requires a bounded tool-name pattern, and schemas need arbitrary user-defined keywords while protocol objects must fail loudly on typos | Accepting unbounded/provider-specific names, silently ignoring nested fields, or rejecting valid custom JSON Schema keywords |
 
+### 2.12 Health and readiness (IR-018)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-83 | Readiness is a concurrency-safe registry of named `ok`, `degraded`, or `not_ready` checks. Any not-ready or unknown state returns 503; degraded returns 200; draining adds a not-ready lifecycle check and cannot be reversed. `/health` returns only `{"status":"ok"}` | Later phases can publish dependency state without editing the HTTP handler; fail-closed states prevent accidental admission, while the minimal liveness body cannot disclose versions or dependencies | Hard-coded dependency checks in the handler, treating unknown states as healthy, or exposing build/dependency details from liveness |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

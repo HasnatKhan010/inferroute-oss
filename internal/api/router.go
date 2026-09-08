@@ -5,7 +5,6 @@ import (
 	"inferroute/internal/api/handler"
 	"inferroute/internal/config"
 	"inferroute/internal/observability"
-	"io"
 	"net/http"
 	"net/http/pprof"
 )
@@ -16,19 +15,8 @@ import (
 func NewPublicRouter(readiness *observability.Readiness, cfg *config.Config) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.Handle("/v1/chat/completions", handler.ChatCompletions(cfg.MaxBodyBytes, cfg.MaxJSONDepth))
-	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		status, body := http.StatusServiceUnavailable, "{\"status\":\"not_ready\"}\n"
-		if readiness != nil && readiness.Ready() {
-			status, body = http.StatusOK, "{\"status\":\"ready\"}\n"
-		}
-		w.WriteHeader(status)
-		if _, err := io.WriteString(w, body); err != nil {
-			// The connection is gone; no second response can repair the write.
-			return
-		}
-	})
+	mux.HandleFunc("GET /health", handler.Health)
+	mux.Handle("GET /ready", handler.Ready(readiness))
 	return mux
 }
 

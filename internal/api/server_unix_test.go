@@ -120,7 +120,6 @@ func TestSignalProcessHelper(t *testing.T) {
 	}
 	readiness := &observability.Readiness{}
 	readiness.MarkReady()
-	cfg := config.Defaults()
 	public := NewPublicRouter(readiness, &cfg)
 	release := make(chan struct{})
 	if mode == gracefulMode {

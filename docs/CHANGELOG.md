@@ -26,6 +26,11 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Chat completions Phase 1 endpoint (IR-017): `POST /v1/chat/completions` strictly decodes and
+  validates JSON, enforces the configured body limit, and returns canonical request-correlated
+  errors for invalid media types, methods, bodies, and requests. Valid requests honestly return
+  `503 no_provider_available`; the endpoint cannot return a fabricated completion.
+
 - HTTP listeners and graceful shutdown (IR-013): public `:8080`, internal `:9464`, bounded
   headers and transport timeouts, process metrics and optional internal-only profiling.
   SIGINT/SIGTERM fail readiness before draining both listeners and flushing; expiry forces

@@ -16,7 +16,9 @@ checks and becomes permanently false during drain. IR-014 now supplies request I
 recovery on the public listener; IR-015 supplies canonical API errors. IR-017 wires
 `POST /v1/chat/completions`: a valid, non-streaming request returns the canonical 503
 `no_provider_available` envelope until Phase 2 configures providers, while invalid requests return
-their canonical 400 error. All other public paths currently return stdlib 404; health and model
+their canonical 400 error. The route also enforces configured body and JSON-depth limits, requires
+an `application/json` media type, and renders canonical 413, 415, and 405 errors; the 405 response
+includes `Allow: POST`. All other public paths currently return stdlib 404; health and model
 handlers are later Phase 1 tasks. The public listener never serves metrics or profiling.
 
 Direct construction of the public router without a readiness gate also returns the same 503

@@ -52,7 +52,7 @@ func testDeps(t *testing.T) (ServerDeps, *lockedBuffer) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ServerDeps{Public: NewPublicRouter(readiness), Internal: internal, Readiness: readiness, Logger: logger.Slog()}, output
+	return ServerDeps{Public: NewPublicRouter(readiness, &cfg), Internal: internal, Readiness: readiness, Logger: logger.Slog()}, output
 }
 
 type runningServer struct {
@@ -229,7 +229,8 @@ func TestGracefulDrainBothListenersL05(t *testing.T) {
 	}
 	r := startServer(t, func(deps *ServerDeps) {
 		deps.Readiness.MarkReady()
-		public := NewPublicRouter(deps.Readiness)
+		cfg := config.Defaults()
+		public := NewPublicRouter(deps.Readiness, &cfg)
 		public.HandleFunc("GET /hold", hold(enteredPublic, finishedPublic))
 		deps.Public = public
 		deps.Internal = hold(enteredInternal, finishedInternal)
@@ -401,12 +402,13 @@ func TestStartupAndServeFailures(t *testing.T) {
 func TestPublicRouterNilReadiness(t *testing.T) {
 	t.Parallel()
 	recorder := httptest.NewRecorder()
-	NewPublicRouter(nil).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
+	cfg := config.Defaults()
+	NewPublicRouter(nil, &cfg).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
 	if recorder.Code != http.StatusServiceUnavailable || recorder.Body.String() != "{\"status\":\"not_ready\"}\n" ||
-		recorder.Header().Get("Content-Type") != "application/json" || recorder.Header().Get("Cache-Control") != "no-store" {
+		recorder.Header().Get("Content-Type") != jsonMediaType || recorder.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("nil readiness: status=%d headers=%v body=%s", recorder.Code, recorder.Header(), recorder.Body.String())
 	}
-	server := httptest.NewServer(NewPublicRouter(nil))
+	server := httptest.NewServer(NewPublicRouter(nil, &cfg))
 	defer server.Close()
 	got := getURL(server.URL + "/ready")
 	if got.err != nil || got.status != http.StatusServiceUnavailable || got.body != recorder.Body.String() ||

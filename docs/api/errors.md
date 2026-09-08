@@ -6,8 +6,8 @@ Last updated: 2026-09-01
 One error envelope, one rendering function, one catalogue. Handlers never construct error
 bodies inline.
 
-IR-013 currently serves only the bootstrap readiness gate and operational endpoints; IR-015
-implements the canonical error type and renderer, but no public route is wired through it yet.
+IR-013 serves the bootstrap readiness gate and operational endpoints; IR-015 implements the
+canonical error type and renderer. IR-017 wires `/v1/chat/completions` through that renderer.
 Transport failures rejected by Go's HTTP server
 before a handler runs cannot carry this envelope or a request ID. In particular, oversized
 headers return plain-text `431 Request Header Fields Too Large`; header-read timeout closes

@@ -2,17 +2,20 @@ package api
 
 import (
 	"errors"
+	"inferroute/internal/api/handler"
+	"inferroute/internal/config"
 	"inferroute/internal/observability"
 	"io"
 	"net/http"
 	"net/http/pprof"
 )
 
-// NewPublicRouter exposes the bootstrap readiness gate. Application endpoints
-// are registered by their owning tasks; the default is an ordinary stdlib 404.
-// A missing readiness gate fails closed; server construction still requires one.
-func NewPublicRouter(readiness *observability.Readiness) *http.ServeMux {
+// NewPublicRouter exposes Phase 1 public endpoints and the bootstrap readiness
+// gate. A missing readiness gate fails closed; server construction still
+// requires one.
+func NewPublicRouter(readiness *observability.Readiness, cfg *config.Config) *http.ServeMux {
 	mux := http.NewServeMux()
+	mux.Handle("/v1/chat/completions", handler.ChatCompletions(cfg.MaxBodyBytes, cfg.MaxJSONDepth))
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")

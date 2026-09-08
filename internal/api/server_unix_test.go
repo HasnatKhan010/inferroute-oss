@@ -120,7 +120,8 @@ func TestSignalProcessHelper(t *testing.T) {
 	}
 	readiness := &observability.Readiness{}
 	readiness.MarkReady()
-	public := NewPublicRouter(readiness)
+	cfg := config.Defaults()
+	public := NewPublicRouter(readiness, &cfg)
 	release := make(chan struct{})
 	if mode == gracefulMode {
 		// Stdin is a test control channel; production has no control endpoint.

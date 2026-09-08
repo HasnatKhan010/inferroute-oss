@@ -88,7 +88,7 @@ func runWithConfig(ctx context.Context, args []string, stdout, _ io.Writer, opts
 		return err
 	}
 	public := middleware.RequestIDMiddleware(loaded.Config.TrustInboundRequestID, middleware.UUIDv7(now, rand.Reader), logger.Slog(),
-		middleware.RecoverMiddleware(metrics, logger.Slog(), api.NewPublicRouter(readiness)))
+		middleware.RecoverMiddleware(metrics, logger.Slog(), api.NewPublicRouter(readiness, &loaded.Config)))
 	server, err := api.NewServer(&loaded.Config, api.ServerDeps{
 		Public: public, Internal: internal,
 		Readiness: readiness, Logger: logger.Slog(),

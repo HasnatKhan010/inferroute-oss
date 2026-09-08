@@ -18,7 +18,7 @@ func TestChatCompletionsSkeleton(t *testing.T) {
 		middleware.RecoverMiddleware(nil, slog.Default(), NewPublicRouter(nil)))
 	for _, test := range []struct {
 		name, body, code, param string
-		status                 int
+		status                  int
 	}{
 		{
 			name: "valid_request_has_no_fabricated_completion",

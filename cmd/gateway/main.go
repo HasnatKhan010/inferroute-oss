@@ -83,6 +83,8 @@ func runWithConfig(ctx context.Context, args []string, stdout, _ io.Writer, opts
 		return fmt.Errorf("initialize metrics: %w", err)
 	}
 	readiness := &observability.Readiness{}
+	readiness.Set("config", observability.CheckOK)
+	readiness.Set("registry", observability.CheckNotReady)
 	internal, err := api.NewInternalRouter(metrics, loaded.Config.EnablePprof)
 	if err != nil {
 		return err

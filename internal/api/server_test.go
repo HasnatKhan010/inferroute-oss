@@ -193,7 +193,7 @@ func TestListenerIsolationK08(t *testing.T) {
 				t.Fatalf("profiling: %+v", profile)
 			}
 			ready := getURL("http://" + r.public + "/ready")
-			if ready.err != nil || ready.status != http.StatusServiceUnavailable || ready.body != "{\"status\":\"not_ready\"}\n" || ready.header.Get("Cache-Control") != "no-store" {
+			if ready.err != nil || ready.status != http.StatusServiceUnavailable || ready.body != "{\"status\":\"not_ready\",\"checks\":{}}\n" || ready.header.Get("Cache-Control") != noStore {
 				t.Fatalf("bootstrap readiness: %+v", ready)
 			}
 			if got := getURL("http://" + r.inside + "/ready"); got.err != nil || got.status != http.StatusNotFound {
@@ -404,8 +404,8 @@ func TestPublicRouterNilReadiness(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	cfg := config.Defaults()
 	NewPublicRouter(nil, &cfg).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
-	if recorder.Code != http.StatusServiceUnavailable || recorder.Body.String() != "{\"status\":\"not_ready\"}\n" ||
-		recorder.Header().Get("Content-Type") != jsonMediaType || recorder.Header().Get("Cache-Control") != "no-store" {
+	if recorder.Code != http.StatusServiceUnavailable || recorder.Body.String() != "{\"status\":\"not_ready\",\"checks\":{}}\n" ||
+		recorder.Header().Get("Content-Type") != jsonMediaType || recorder.Header().Get("Cache-Control") != noStore {
 		t.Fatalf("nil readiness: status=%d headers=%v body=%s", recorder.Code, recorder.Header(), recorder.Body.String())
 	}
 	server := httptest.NewServer(NewPublicRouter(nil, &cfg))

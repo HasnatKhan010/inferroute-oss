@@ -1,5 +1,5 @@
-// Package api owns the HTTP listeners and route tables. Middleware, inference handlers,
-// and OpenAI-compatible request and response types arrive in later tasks. It is the top of the
+// Package api owns the HTTP listeners, route tables, middleware, handlers, and
+// OpenAI-compatible wire types. It is the top of the
 // dependency graph in ADR-0008 — everything may be imported by it, and it may be imported
 // by nothing except cmd/.
 //

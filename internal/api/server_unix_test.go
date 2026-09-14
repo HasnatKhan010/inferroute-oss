@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"inferroute/internal/config"
+	"inferroute/internal/gateway"
 	"inferroute/internal/observability"
 	"io"
 	"net"
@@ -120,7 +121,7 @@ func TestSignalProcessHelper(t *testing.T) {
 	}
 	readiness := &observability.Readiness{}
 	readiness.MarkReady()
-	public := NewPublicRouter(readiness, &cfg)
+	public := NewPublicRouter(readiness, &cfg, gateway.NewStaticModels())
 	release := make(chan struct{})
 	if mode == gracefulMode {
 		// Stdin is a test control channel; production has no control endpoint.

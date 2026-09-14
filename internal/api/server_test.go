@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"inferroute/internal/config"
+	"inferroute/internal/gateway"
 	"inferroute/internal/observability"
 	"io"
 	"net"
@@ -52,7 +53,7 @@ func testDeps(t *testing.T) (ServerDeps, *lockedBuffer) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ServerDeps{Public: NewPublicRouter(readiness, &cfg), Internal: internal, Readiness: readiness, Logger: logger.Slog()}, output
+	return ServerDeps{Public: NewPublicRouter(readiness, &cfg, gateway.NewStaticModels()), Internal: internal, Readiness: readiness, Logger: logger.Slog()}, output
 }
 
 type runningServer struct {
@@ -230,7 +231,7 @@ func TestGracefulDrainBothListenersL05(t *testing.T) {
 	r := startServer(t, func(deps *ServerDeps) {
 		deps.Readiness.MarkReady()
 		cfg := config.Defaults()
-		public := NewPublicRouter(deps.Readiness, &cfg)
+		public := NewPublicRouter(deps.Readiness, &cfg, gateway.NewStaticModels())
 		public.HandleFunc("GET /hold", hold(enteredPublic, finishedPublic))
 		deps.Public = public
 		deps.Internal = hold(enteredInternal, finishedInternal)
@@ -403,12 +404,12 @@ func TestPublicRouterNilReadiness(t *testing.T) {
 	t.Parallel()
 	recorder := httptest.NewRecorder()
 	cfg := config.Defaults()
-	NewPublicRouter(nil, &cfg).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
+	NewPublicRouter(nil, &cfg, gateway.NewStaticModels()).ServeHTTP(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ready", nil))
 	if recorder.Code != http.StatusServiceUnavailable || recorder.Body.String() != "{\"status\":\"not_ready\",\"checks\":{}}\n" ||
 		recorder.Header().Get("Content-Type") != jsonMediaType || recorder.Header().Get("Cache-Control") != noStore {
 		t.Fatalf("nil readiness: status=%d headers=%v body=%s", recorder.Code, recorder.Header(), recorder.Body.String())
 	}
-	server := httptest.NewServer(NewPublicRouter(nil, &cfg))
+	server := httptest.NewServer(NewPublicRouter(nil, &cfg, gateway.NewStaticModels()))
 	defer server.Close()
 	got := getURL(server.URL + "/ready")
 	if got.err != nil || got.status != http.StatusServiceUnavailable || got.body != recorder.Body.String() ||

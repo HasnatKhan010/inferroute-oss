@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"inferroute/internal/api/middleware"
 	"inferroute/internal/config"
+	"inferroute/internal/gateway"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -20,7 +21,7 @@ func TestChatCompletionsSkeleton(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.MaxBodyBytes = 256
 	handler := middleware.RequestIDMiddleware(true, func() string { return requestID }, nil,
-		middleware.RecoverMiddleware(nil, slog.Default(), NewPublicRouter(nil, &cfg)))
+		middleware.RecoverMiddleware(nil, slog.Default(), NewPublicRouter(nil, &cfg, gateway.NewStaticModels())))
 	for _, test := range []struct {
 		name, method, body, contentType, code, param, allow string
 		status                                              int

@@ -10,6 +10,7 @@ import (
 	"inferroute/internal/api"
 	"inferroute/internal/api/middleware"
 	"inferroute/internal/config"
+	"inferroute/internal/gateway"
 	"inferroute/internal/observability"
 	"io"
 	"os"
@@ -84,13 +85,14 @@ func runWithConfig(ctx context.Context, args []string, stdout, _ io.Writer, opts
 	}
 	readiness := &observability.Readiness{}
 	readiness.Set("config", observability.CheckOK)
-	readiness.Set("registry", observability.CheckNotReady)
+	models := gateway.NewStaticModels()
+	readiness.Set("registry", observability.CheckOK)
 	internal, err := api.NewInternalRouter(metrics, loaded.Config.EnablePprof)
 	if err != nil {
 		return err
 	}
 	public := middleware.RequestIDMiddleware(loaded.Config.TrustInboundRequestID, middleware.UUIDv7(now, rand.Reader), logger.Slog(),
-		middleware.RecoverMiddleware(metrics, logger.Slog(), api.NewPublicRouter(readiness, &loaded.Config)))
+		middleware.RecoverMiddleware(metrics, logger.Slog(), api.NewPublicRouter(readiness, &loaded.Config, models)))
 	server, err := api.NewServer(&loaded.Config, api.ServerDeps{
 		Public: public, Internal: internal,
 		Readiness: readiness, Logger: logger.Slog(),

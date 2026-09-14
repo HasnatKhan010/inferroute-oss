@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Static model registry (IR-019): `GET /v1/models` lists the built-in `ir-chat-large` identity and
+  `GET /v1/models/{id}` retrieves it or returns the canonical `404 model_not_found` envelope. Loading
+  the static registry also satisfies the Phase 1 registry readiness check.
+
 - Cross-document contract checking (IR-024): `make docs-check` now rejects drift in registered
   ports, environment and metric names, error codes, table names, and reliability defaults, naming
   both the authoritative catalogue row and conflicting document.

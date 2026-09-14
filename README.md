@@ -2,11 +2,11 @@
 
 An OpenAI-compatible AI inference gateway and model router.
 
-> ## Current status: Phase 1 — HTTP listeners and process telemetry
+> ## Current status: Phase 1 — API skeleton
 >
-> The gateway serves public and internal HTTP listeners with bounded, graceful shutdown.
-> Internal process metrics and optional profiling work; public `/ready` remains 503 until
-> application readiness is wired in IR-018. Chat completions and provider calls are not implemented.
+> The gateway serves health/readiness, a static OpenAI-compatible model catalogue, and a strictly
+> validated chat-completions endpoint that honestly returns `503 no_provider_available`.
+> Provider calls are not implemented.
 >
 > What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
@@ -34,7 +34,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 
 | Capability | Status |
 |-----------|--------|
-| Engineering documentation and architecture | **Complete** (Phase 0, IR-003) |
+| Engineering documentation, architecture, and baseline decisions | **Complete** (Phase 0) |
 | Development toolchain, installed and verified | **Complete** (Phase 0, IR-001) |
 | Repository under version control, licensed, with PR/issue templates | **Complete** (Phase 0, IR-002) |
 | Go module, package layout, build/test/lint entry points | **Complete** (Phase 1, IR-010) |
@@ -43,9 +43,12 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
 | GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
 | Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
-| Structured logging library, request correlation, once-only completion and redaction | **Complete** (Phase 1, IR-012); production request wiring is IR-014 |
+| Structured logging, request correlation, panic recovery, once-only completion and redaction | **Complete** (Phase 1, IR-012/IR-014) |
 | Public/internal HTTP listeners, graceful drain, process metrics, optional internal pprof | **Complete** (Phase 1, IR-013); verification in [TASKS.md](docs/TASKS.md) |
-| Application readiness, health, OpenAI handlers, provider calls | **Not implemented** |
+| Health and named application readiness | **Complete** (Phase 1, IR-018) |
+| Strict chat request validation and honest no-provider response | **Complete** (Phase 1, IR-016/IR-017) |
+| Static `/v1/models` list and exact-id retrieval | **Complete** (Phase 1, IR-019) |
+| Provider calls | **Not implemented** |
 
 ```
 $ make build && ./bin/gateway -version
@@ -57,18 +60,21 @@ configuration valid
 $ ./bin/gateway -http-addr=127.0.0.1:8080 -metrics-addr=127.0.0.1:9464
 # Serves until SIGINT/SIGTERM. From another terminal:
 $ curl -i http://127.0.0.1:8080/ready
-HTTP/1.1 503 Service Unavailable
+HTTP/1.1 200 OK
 Cache-Control: no-store
 Content-Type: application/json
 ...
-{"status":"not_ready"}
+{"status":"ready","checks":{"config":"ok","registry":"ok"}}
+
+$ curl http://127.0.0.1:8080/v1/models
+{"object":"list","data":[{"id":"ir-chat-large","object":"model","created":1772582400,"owned_by":"inferroute"}]}
 
 $ curl http://127.0.0.1:9464/metrics
 # Go/process collectors and inferroute_build_info / inferroute_start_time_seconds
 ```
 
-The readiness response intentionally prevents a supervisor from sending inference traffic before
-the application exists. Graceful shutdown exits 0; forced shutdown or a listener failure exits 1.
+The readiness response turns not-ready again before graceful shutdown. Graceful shutdown exits 0;
+forced shutdown or a listener failure exits 1.
 
 What the enforcement means concretely: the dependency graph in
 [ADR-0008](docs/adr/0008-repository-layout-and-module-boundaries.md) is a `depguard` configuration,
@@ -95,7 +101,7 @@ Phases and their acceptance criteria are in [docs/ROADMAP.md](docs/ROADMAP.md). 
 
 | Phase | Scope |
 |-------|-------|
-| 0 | Documentation baseline complete; provider, configuration, estimation, and retention decisions remain |
+| 0 | Documentation baseline and prerequisite architecture decisions complete |
 | 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` ◐ |
 | 2 | Provider abstraction, contract test suite, first two adapters, real completions |
 | 3 | Model registry, aliases, capabilities, hot-reloadable configuration |

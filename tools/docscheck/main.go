@@ -1,6 +1,6 @@
 // Command docscheck verifies that the documentation set is internally consistent.
 //
-// It checks the four kinds of drift that make a document untrustworthy and that a reader
+// It checks the five kinds of drift that make a document untrustworthy and that a reader
 // cannot reliably catch by hand (IR-004):
 //
 //  1. A relative link whose target file, directory, or heading anchor does not exist.
@@ -8,11 +8,8 @@
 //     docs/IMPLEMENTATION_PLAN.md — or the reverse.
 //  3. A dependency naming a task ID that has no row in docs/TASKS.md.
 //  4. A test ID referenced by a task that docs/testing/test-matrix.md does not define.
-//
-// What it deliberately does not check is the documented *values* that appear in several
-// documents at once: ports, INFERROUTE_* names, metric names, error codes, table names,
-// and the retry and breaker parameters. That is the larger half of KI-005, it is tracked
-// as IR-024, and pretending otherwise here would close a known issue that is still open.
+//  5. A repeated contract value that differs from docs/CONTRACTS.md, including ports,
+//     environment and metric names, error codes, table names, and reliability defaults.
 //
 // External links are not fetched. The check must work offline, and a third party
 // reorganizing their site is not a defect in this repository.
@@ -47,10 +44,11 @@ type finding struct {
 // counts is what the run examined, printed on success so that a passing check cannot be
 // confused with a check that silently found nothing to look at.
 type counts struct {
-	docs    int
-	links   int
-	taskIDs int
-	testIDs int
+	docs      int
+	links     int
+	taskIDs   int
+	testIDs   int
+	contracts int
 }
 
 func main() {
@@ -105,6 +103,10 @@ func (s *docSet) check() ([]finding, counts) {
 	seen.testIDs = testIDs
 	findings = append(findings, testFindings...)
 
+	contractFindings, contracts := s.checkContracts()
+	seen.contracts = contracts
+	findings = append(findings, contractFindings...)
+
 	slices.SortStableFunc(findings, func(a, b finding) int {
 		if a.doc != b.doc {
 			return strings.Compare(a.doc, b.doc)
@@ -129,8 +131,8 @@ func report(stdout io.Writer, findings []finding, seen counts) error {
 	if len(findings) > 0 {
 		outcome = fmt.Sprintf("%d problem(s)", len(findings))
 	}
-	lines = append(lines, fmt.Sprintf("docscheck: %d documents, %d relative links, %d task IDs, %d test ID references — %s",
-		seen.docs, seen.links, seen.taskIDs, seen.testIDs, outcome))
+	lines = append(lines, fmt.Sprintf("docscheck: %d documents, %d relative links, %d task IDs, %d test ID references, %d contract references — %s",
+		seen.docs, seen.links, seen.taskIDs, seen.testIDs, seen.contracts, outcome))
 
 	if _, err := io.WriteString(stdout, strings.Join(lines, "\n")+"\n"); err != nil {
 		return fmt.Errorf("write report: %w", err)

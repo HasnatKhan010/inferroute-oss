@@ -23,7 +23,7 @@ partitioning, `numeric`, `jsonb`, generated columns).
 | `models` | Logical models exposed to clients | tens | Admin API / seed |
 | `model_aliases` | Alternate client-facing names | hundreds | Admin API / seed |
 | `model_routes` | Logical model → (provider, upstream model) with priority/weight/prices | hundreds | Admin API / seed |
-| `requests` | One row per client request (partitioned) | **very high** | Async usage writer |
+| `requests` | One row per client request (partitioned) | **very high** | Async usage writer <!-- contract-ref requests_table=requests --> |
 | `request_usage` | Token/cost per provider attempt that reported usage (partitioned) | **very high** | Async usage writer |
 | `provider_health` | Health/breaker transition history | medium | Health checker |
 | `audit_logs` | Administrative mutations | low | Admin API |

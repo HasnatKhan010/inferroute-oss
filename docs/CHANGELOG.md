@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Cross-document contract checking (IR-024): `make docs-check` now rejects drift in registered
+  ports, environment and metric names, error codes, table names, and reliability defaults, naming
+  both the authoritative catalogue row and conflicting document.
+
 - Retention and partition defaults (IR-008): deployment operators verify monthly partitions,
   archive and validate expired request/usage partitions before dropping them, and keep append-only
   audit logs for at least 400 days and indefinitely by default.

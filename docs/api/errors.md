@@ -64,7 +64,7 @@ Wrong: `"provider_a returned: {\"error\":{\"message\":\"invalid api key sk-abcâ€
 
 | `code` | When |
 |--------|------|
-| `invalid_json` | Body is not valid JSON |
+| `invalid_json` | Body is not valid JSON <!-- contract-ref invalid_json_code=invalid_json --> |
 | `unknown_parameter` | Unrecognized field (`param` names it) |
 | `unsupported_parameter` | Known but unsupported field (`n>1`, `logit_bias`, `store`, `previous_response_id`, legacy `functions`) |
 | `missing_parameter` | Required field absent |

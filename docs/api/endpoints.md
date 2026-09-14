@@ -6,8 +6,8 @@ Last updated: 2026-09-01
 Canonical endpoint reference. Error bodies are defined in [errors.md](errors.md);
 OpenAI field-level compatibility in [openai-compatibility.md](openai-compatibility.md).
 
-Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal
-listener `:9464` is separate and must never be exposed publicly.
+Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal <!-- contract-ref public_listener_port=8080 -->
+listener `:9464` is separate and must never be exposed publicly. <!-- contract-ref internal_listener_port=9464 -->
 
 IR-013 implements internal `/metrics` (process collectors and build/start gauges) and optional
 internal `/debug/pprof/`. IR-018 implements public `/health` and `/ready`; readiness starts with

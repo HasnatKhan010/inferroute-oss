@@ -155,8 +155,8 @@ Repeated flags use the last value. Positional arguments are refused.
 | `env` | `development` | `development`, `test`, `production` |
 | `log_level` | `info` | `debug`, `info`, `warn`, `error` |
 | `log_format` | `json` | `json` or `text`; production requires `json` |
-| `http_addr` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets |
-| `metrics_addr` | `:9464` | Same address syntax; must differ from `http_addr`; keep private |
+| `http_addr` / `INFERROUTE_HTTP_ADDR` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets <!-- contract-ref http_address_env=INFERROUTE_HTTP_ADDR --> |
+| `metrics_addr` / `INFERROUTE_METRICS_ADDR` | `:9464` | Same address syntax; must differ from `http_addr`; keep private <!-- contract-ref metrics_address_env=INFERROUTE_METRICS_ADDR --> |
 | `request_timeout` | `120s` | Positive Go duration |
 | `shutdown_timeout` | `120s` | At least `request_timeout` (D-64) |
 | `max_body_bytes` | `4194304` | Positive 64-bit integer; enforcement is IR-020 |

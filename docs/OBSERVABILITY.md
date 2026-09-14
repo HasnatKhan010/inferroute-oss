@@ -64,7 +64,7 @@ The HTTP and downstream metric families below remain planned for their owning ta
 
 | Metric | Type | Labels | Purpose |
 |--------|------|--------|---------|
-| `inferroute_http_requests_total` | counter | `route`, `method`, `status` | Traffic and error rate |
+| `inferroute_http_requests_total` | counter | `route`, `method`, `status` | Traffic and error rate <!-- contract-ref http_requests_metric=inferroute_http_requests_total --> |
 | `inferroute_http_request_duration_seconds` | histogram | `route`, `method`, `status` | End-to-end latency |
 | `inferroute_http_request_size_bytes` | histogram | `route` | Payload profile |
 | `inferroute_http_response_size_bytes` | histogram | `route` | Payload profile |
@@ -142,7 +142,7 @@ The HTTP and downstream metric families below remain planned for their owning ta
 | `inferroute_tokens_total` | counter | `model`, `provider`, `direction` | Token volume (`prompt`, `completion`) |
 | `inferroute_cost_usd_total` | counter | `model`, `provider` | Spend; the headline business metric |
 | `inferroute_usage_records_written_total` | counter | `result` | Writer health |
-| `inferroute_usage_dropped_total` | counter | `reason` | **Must be 0**; billing data loss |
+| `inferroute_usage_dropped_total` | counter | `reason` | **Must be 0**; billing data loss <!-- contract-ref usage_dropped_metric=inferroute_usage_dropped_total --> |
 | `inferroute_usage_buffer_depth` | gauge | — | Backpressure early warning |
 | `inferroute_pricing_missing_total` | counter | `provider`, `upstream_model` | Un-priced models producing null cost |
 | `inferroute_usage_estimated_total` | counter | `provider` | How often tokens were estimated, not reported |

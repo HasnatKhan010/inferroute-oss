@@ -47,7 +47,7 @@ help:
 	@echo "  make test        unit tests: -race -short, order shuffled"
 	@echo "  make lint        golangci-lint (includes go vet) and the gofumpt format check"
 	@echo "  make fmt         apply gofumpt"
-	@echo "  make docs-check  documentation links, anchors, task IDs, and test-matrix IDs"
+	@echo "  make docs-check  documentation links, IDs, and repeated contract values"
 	@echo "  make run         run the gateway from source"
 	@echo "  make cover       coverage profile, total, and $(COVERAGE_HTML)"
 	@echo "  make coverage-check  verify existing coverage.out against documented floors"

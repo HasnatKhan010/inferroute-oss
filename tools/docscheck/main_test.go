@@ -36,6 +36,24 @@ Not a [link](nowhere.md): this is inside a fence.
 ~~~
 
 Inline ` + tick + `[link](nowhere.md)` + tick + ` is not a link either.
+
+Public port 8080. <!-- contract-ref public_listener_port=8080 -->
+HTTP environment INFERROUTE_HTTP_ADDR. <!-- contract-ref http_address_env=INFERROUTE_HTTP_ADDR -->
+Request metric inferroute_http_requests_total. <!-- contract-ref request_metric=inferroute_http_requests_total -->
+Invalid JSON uses invalid_json. <!-- contract-ref invalid_json_code=invalid_json -->
+Request rows use requests. <!-- contract-ref requests_table=requests -->
+Maximum attempts default to 3. <!-- contract-ref max_attempts_default=3 -->
+`,
+		contractsDoc: `# Contract values
+
+| Key | Kind | Value | Status | Declaration |
+|-----|------|-------|--------|-------------|
+| public_listener_port | Port | 8080 | Implemented | <!-- contract public_listener_port=8080 --> |
+| http_address_env | Environment name | INFERROUTE_HTTP_ADDR | Implemented | <!-- contract http_address_env=INFERROUTE_HTTP_ADDR --> |
+| request_metric | Metric name | inferroute_http_requests_total | Planned | <!-- contract request_metric=inferroute_http_requests_total --> |
+| invalid_json_code | Error code | invalid_json | Implemented | <!-- contract invalid_json_code=invalid_json --> |
+| requests_table | Table name | requests | Planned | <!-- contract requests_table=requests --> |
+| max_attempts_default | Reliability default | 3 | Planned | <!-- contract max_attempts_default=3 --> |
 `,
 		"docs/TASKS.md": `# Tasks
 

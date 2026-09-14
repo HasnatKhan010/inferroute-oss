@@ -190,6 +190,7 @@ setup, including the versions verified on the reference machine, is in
 | [docs/api/endpoints.md](docs/api/endpoints.md) | Every endpoint, with examples |
 | [docs/api/openai-compatibility.md](docs/api/openai-compatibility.md) | What matches OpenAI, and every deviation |
 | [docs/api/errors.md](docs/api/errors.md) | The complete error code catalogue |
+| [docs/CONTRACTS.md](docs/CONTRACTS.md) | Machine-checked authority for repeated contract values |
 | [docs/database/schema.md](docs/database/schema.md) | Tables, constraints, indexes, partitioning, retention |
 | [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | Authentication, authorization, SSRF, redaction, limits |
 | [docs/security/threat-model.md](docs/security/threat-model.md) | STRIDE analysis and mitigations |

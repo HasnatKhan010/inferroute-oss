@@ -280,8 +280,8 @@ and is logged only at debug with truncation.
 ### Stage 14 — Usage extraction
 
 - Prefer provider-reported token counts (`usage_source='reported'`).
-- Streaming without `include_usage`, or providers that omit usage → estimate and mark
-  `usage_source='estimated'` (open question Q3 decides whether estimation ships in 1.0).
+- Streaming without `include_usage`, or providers that omit usage → estimate supported text per
+  ADR-0011 and mark `usage_source='estimated'`.
 - No usable data → `usage_source='unknown'`, tokens null. **Never** fabricate zeros.
 - Partial/failed requests still record what is known (prompt tokens, partial completion).
 

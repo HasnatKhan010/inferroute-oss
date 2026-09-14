@@ -26,6 +26,9 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Token estimation decision (IR-007): supported text-only model families use a deterministic
+  heuristic with enforced corpus bounds; all estimates stay visibly distinct from provider usage.
+
 - Configuration authority decision (IR-006): YAML owns the registry through Phase 6, then
   transactionally seeds an empty PostgreSQL registry whose contents become authoritative.
 
@@ -136,8 +139,8 @@ complete and the production deployment has been validated per
 - The repository is hosted on GitHub; IR-021 adds automated verification. Branch protection has
   not been configured. `CODEOWNERS` names the real owner (IR-009); a legal copyright-holder
   declaration remains absent (AL-13).
-- Two decisions remain open and block Phases 2 and 8: initial provider adapters and token
-  estimation (KI-003). Configuration authority is resolved by ADR-0010.
+- The initial-provider decision remains open and blocks concrete Phase 2 adapters (KI-003).
+  Configuration authority and token estimation are resolved by ADR-0010 and ADR-0011.
 - No operational procedure, metric name, query, or performance target in these documents has been
   validated against a running system (KI-006). They are designs.
 

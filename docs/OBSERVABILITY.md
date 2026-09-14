@@ -227,7 +227,7 @@ answer "what happened to this request" without joining other lines:
   "cache": "miss",
   "prompt_tokens": 812,
   "completion_tokens": 240,
-  "usage_source": "provider",
+  "usage_source": "reported",
   "cost_usd": 0.00412,
   "duration_ms": 1843,
   "gateway_overhead_ms": 3,

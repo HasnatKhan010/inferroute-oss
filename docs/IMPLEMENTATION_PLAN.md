@@ -949,7 +949,7 @@ stopped, cached auth/registry serve within TTL and the degradation is observable
 ## Phase 8 — Usage + Cost Tracking *(medium granularity)*
 
 ### IR-090 — Usage extraction and normalization
-Extract token counts from every adapter, set `usage_source` ∈ `provider` | `estimated` |
+Extract token counts from every adapter, set `usage_source` ∈ `reported` | `estimated` |
 `unknown`, never conflated.
 **Dependencies.** IR-088. **Tests.** H-05, C-01. **Acceptance.** Estimated usage is never labeled
 as reported.
@@ -962,7 +962,9 @@ total matches exactly; a later price change does not alter historical rows; a mi
 null cost plus `pricing_missing_total`, never a silent zero.
 
 ### IR-092 — Token estimator (per ADR-0011)
-Estimator with the ADR's stated error bound, used only when a provider reports nothing.
+Deterministic text heuristic with per-family real-usage fixtures, used only when a provider reports
+nothing. Unsupported inputs and profiles that fail the ADR bounds remain `unknown`; protective
+pre-request checks use the ADR's conservative upper value.
 **Dependencies.** IR-090, IR-007. **Tests.** unit bounds, H-05. **Acceptance.** Error stays within
 the documented bound on a fixture corpus.
 

@@ -318,6 +318,11 @@ CREATE INDEX ix_request_usage_created          ON request_usage (created_at DESC
 Prices are **snapshotted per attempt**. Recomputing historical cost from current prices
 would silently rewrite past invoices when a price changes; snapshots make history immutable.
 
+Per [ADR-0011](../adr/0011-token-estimation.md), provider counts use
+`usage_source='reported'`; bounded heuristic results use `estimated`; unsupported inputs or model
+families use `unknown` with null counts. Estimated costs retain that source distinction and are
+never presented as exact provider charges.
+
 `requests.cost_usd` is the client-attributable cost (the successful attempt, or 0 for a
 cache hit). `SUM(request_usage.cost_usd)` is the total spend including wasted retries. Both
 numbers are needed and they are legitimately different — that difference is the cost of

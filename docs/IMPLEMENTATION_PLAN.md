@@ -555,7 +555,8 @@ prices, enabled), with strict validation.
 **Files.** `internal/config/registry.go`, `config/inferroute.example.yaml`,
 `internal/config/testdata/registry/`.
 **Notes.** Prices are declared here and consumed in Phase 8 — declaring them now avoids a
-schema change later. `credential_ref` only; never an inline secret.
+schema change later. `credential_ref` only; never an inline secret. Per ADR-0010, this YAML is the
+authoritative source through Phase 6 and becomes bootstrap input only in Phase 7.
 **Tests.** D-02, D-03, plus one fixture per validation failure.
 **Acceptance.** Malformed configs fail at load with the offending path named; a valid example
 config is committed and loads.
@@ -907,8 +908,9 @@ the documented degradation: cache miss during a Postgres outage returns `503`, *
 `401`.
 
 ### IR-084 — Registry from the database (per ADR-0010)
-Load the registry from Postgres with YAML as bootstrap/seed, keeping the atomic-snapshot semantics
-and reload path from IR-041.
+Transactionally seed an empty registry from validated YAML, then load exclusively from PostgreSQL,
+keeping the atomic-snapshot semantics and source-independent reload path from IR-041. Existing
+database rows are never merged with or overwritten by YAML.
 **Dependencies.** IR-082, IR-041, IR-006. **Tests.** D-14, D-15 (store-backed), G-04.
 **Acceptance.** Precedence behaves exactly as ADR-0010 specifies; a failed load keeps the previous
 snapshot.

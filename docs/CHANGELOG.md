@@ -26,6 +26,9 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Configuration authority decision (IR-006): YAML owns the registry through Phase 6, then
+  transactionally seeds an empty PostgreSQL registry whose contents become authoritative.
+
 - Health and readiness endpoints (IR-018): `/health` returns a dependency-free liveness result;
   `/ready` reports named application checks as ready, degraded, or not ready and fails closed during
   startup and irreversible drain. The gateway remains not ready until its registry is configured.
@@ -133,8 +136,8 @@ complete and the production deployment has been validated per
 - The repository is hosted on GitHub; IR-021 adds automated verification. Branch protection has
   not been configured. `CODEOWNERS` names the real owner (IR-009); a legal copyright-holder
   declaration remains absent (AL-13).
-- Three decisions remain open and block Phases 2, 3/7, and 8: initial provider adapters,
-  configuration authority, and token estimation (KI-003).
+- Two decisions remain open and block Phases 2 and 8: initial provider adapters and token
+  estimation (KI-003). Configuration authority is resolved by ADR-0010.
 - No operational procedure, metric name, query, or performance target in these documents has been
   validated against a running system (KI-006). They are designs.
 

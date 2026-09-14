@@ -79,10 +79,10 @@ What this now forces us to do, test, or document.
 | [0007](0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted |
 | [0008](0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted |
 | 0009 | Initial provider adapters | Proposed — IR-005 |
-| 0010 | Configuration authority: file vs. database | Proposed — IR-006 |
+| [0010](0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted |
 | 0011 | Token estimation approach | Proposed — IR-007 |
 | [0012](0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted |
 
-ADRs 0009–0011 are not yet written because the decisions have not been made. They are tracked as
-Phase 0 tasks, and the work they govern is blocked until they exist. ADR-0012 was decided later but
-takes a higher number because numbers are permanent and never reassigned (rule 1).
+ADRs 0009 and 0011 are not yet written because those decisions have not been made. They are tracked
+as Phase 0 tasks, and the work they govern is blocked until they exist. ADR-0012 was decided later
+but takes a higher number because numbers are permanent and never reassigned (rule 1).

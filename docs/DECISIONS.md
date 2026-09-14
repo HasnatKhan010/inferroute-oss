@@ -32,14 +32,14 @@ Rules:
 | [0007](adr/0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted | Instrumentation, dashboards, alerting |
 | [0008](adr/0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted | Package structure, `depguard` rules |
 | 0009 | Initial provider adapters | **Proposed** — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
-| 0010 | Configuration authority: file vs. database | **Proposed** — IR-006 | Registry loading, reload semantics, Phase 7 scope |
+| [0010](adr/0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted | Registry loading, reload semantics, Phase 7 scope |
 | 0011 | Token estimation approach | **Proposed** — IR-007 | Usage accuracy, `usage_source` labeling, tpm limiting |
 | [0012](adr/0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted | Distribution and contribution terms; which dependency licenses are acceptable |
 
-The three `Proposed` records are the decisions that must be made before the work they constrain
-starts. They are tracked as Phase 0 tasks; nothing in Phase 2, 3, or 8 may be built around an
-assumed answer. ADR-0012 is numbered after them because ADR numbers are permanent and 0009–0011
-were already reserved when the license was decided.
+The two `Proposed` records are the decisions that must be made before the work they constrain
+starts. They are tracked as Phase 0 tasks; nothing in Phase 2 or 8 may be built around an assumed
+answer. ADR-0012 is numbered after them because ADR numbers are permanent and 0009–0011 were
+already reserved when the license was decided.
 
 ## 2. Recorded decisions that do not need an ADR
 

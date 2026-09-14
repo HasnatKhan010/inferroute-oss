@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Retention and partition defaults (IR-008): deployment operators verify monthly partitions,
+  archive and validate expired request/usage partitions before dropping them, and keep append-only
+  audit logs for at least 400 days and indefinitely by default.
+
 - Token estimation decision (IR-007): supported text-only model families use a deterministic
   heuristic with enforced corpus bounds; all estimates stay visibly distinct from provider usage.
 

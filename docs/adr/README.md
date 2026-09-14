@@ -80,9 +80,9 @@ What this now forces us to do, test, or document.
 | [0008](0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted |
 | 0009 | Initial provider adapters | Proposed — IR-005 |
 | [0010](0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted |
-| 0011 | Token estimation approach | Proposed — IR-007 |
+| [0011](0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted |
 | [0012](0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted |
 
-ADRs 0009 and 0011 are not yet written because those decisions have not been made. They are tracked
-as Phase 0 tasks, and the work they govern is blocked until they exist. ADR-0012 was decided later
-but takes a higher number because numbers are permanent and never reassigned (rule 1).
+ADR-0009 is not yet written because the provider decision has not been made. It is tracked as a
+Phase 0 task, and the work it governs is blocked until it exists. ADR-0012 was decided later but
+takes a higher number because numbers are permanent and never reassigned (rule 1).

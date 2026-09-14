@@ -321,6 +321,6 @@ Tracked, not guessed. Each must be resolved by an ADR before the phase that need
 |----|----------|-----------|
 | Q1 | Which two provider adapters ship first, and which upstream models back the default logical models? | Phase 2 |
 | Q2 | **Resolved by [ADR-0010](adr/0010-configuration-authority.md):** YAML is authoritative through Phase 6; PostgreSQL becomes authoritative after a transactional seed-on-empty bootstrap in Phase 7. | Phase 7 |
-| Q3 | Do we ship a token estimator for providers that omit streaming usage, or record `estimated` as null? | Phase 8 |
+| Q3 | **Resolved by [ADR-0011](adr/0011-token-estimation.md):** ship a bounded text heuristic, use `unknown` outside verified profiles, and never present estimates as reported usage. | Phase 8 |
 | Q4 | Dashboard authentication mechanism before SSO exists (admin key vs session cookie)? | Phase 11 |
 | Q5 | Retention defaults for `requests` / `audit_logs`, and who enforces them (cron vs partition drop)? | Phase 7 |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"inferroute/internal/config"
+	"inferroute/internal/gateway"
 	"inferroute/internal/observability"
 	"maps"
 	"net/http"
@@ -24,7 +25,7 @@ func TestHealthAndReadinessA17A18(t *testing.T) {
 	readiness := &observability.Readiness{}
 	readiness.Set(configCheck, observability.CheckOK)
 	readiness.Set(registryCheck, observability.CheckNotReady)
-	router := NewPublicRouter(readiness, &cfg)
+	router := NewPublicRouter(readiness, &cfg, gateway.NewStaticModels())
 
 	health := httptest.NewRecorder()
 	router.ServeHTTP(health, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/health", nil))

@@ -87,7 +87,7 @@ curl -s localhost:8080/health
 ```
 
 ```bash
-curl -s localhost:8080/v1/models -H "Authorization: Bearer $INFERROUTE_DEV_KEY" | jq
+curl -s localhost:8080/v1/models | jq
 ```
 
 Until Phase 2 lands, `POST /v1/chat/completions` deliberately answers
@@ -293,8 +293,8 @@ make clean            # remove ./bin and the coverage artifacts
 
 Two notes on these:
 
-- `make run` serves public `:8080` and internal `:9464`. `/ready` returns 503 until IR-018;
-  `/health` and OpenAI handlers are not implemented. Internal `/metrics` exposes process metrics;
+- `make run` serves public `:8080` and internal `:9464`. The static model registry makes `/ready`
+  return 200; `/health`, `/v1/models`, and the honest chat-completions stub are available. Internal `/metrics` exposes process metrics;
   `/debug/pprof/` requires `enable_pprof`. Public metrics/profiling paths return 404.
 - Both listeners allow 5 s for headers, 60 s for idle connections, and `request_timeout` for
   reads/writes. SIGINT/SIGTERM first fail readiness, then drain both listeners and flush within

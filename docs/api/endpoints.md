@@ -205,7 +205,8 @@ than ignored, so clients never believe state is being stored when it is not.
 
 ## 5. `GET /v1/models`
 
-Lists only models the calling key may use (allow-list applied).
+Phase 1 lists the single built-in logical model from an immutable in-memory registry. Authentication
+and per-key allow-list filtering arrive in Phase 6; aliases and configured metadata arrive in Phase 3.
 
 ```json
 {
@@ -214,28 +215,33 @@ Lists only models the calling key may use (allow-list applied).
     "id": "ir-chat-large",
     "object": "model",
     "created": 1772582400,
-    "owned_by": "inferroute",
-    "inferroute": {
-      "aliases": ["gpt-4o", "claude-sonnet-latest"],
-      "context_window": 200000,
-      "max_output_tokens": 8192,
-      "capabilities": ["streaming", "tools", "json_schema", "vision"],
-      "providers": ["provider_a", "provider_b"],
-      "status": "available",
-      "deprecated": false
-    }
+    "owned_by": "inferroute"
   }]
 }
 ```
 
-- The `inferroute` extension object carries our metadata; the surrounding shape stays
-  OpenAI-compatible so SDK model listings work.
-- `providers` is included only when the key has the `models:read:detail` scope — otherwise
-  omitted, since it reveals infrastructure.
-- Aliases are listed but are **not** separate entries, so clients see one model per identity.
+- The Phase 1 response intentionally contains only OpenAI model fields. IR-044 adds the
+  `inferroute` metadata extension when the configured registry replaces this static catalogue.
+- Once authentication lands, `providers` is included only for `models:read:detail`; aliases remain
+  alternate lookup names rather than separate list entries.
 
-`GET /v1/models/{model}` returns a single object in the same shape; unknown or
-not-permitted models return `404 model_not_found` (not `403`, to avoid disclosing existence).
+The planned IR-044 extension on each configured model is:
+
+```json
+"inferroute": {
+  "aliases": ["gpt-4o", "claude-sonnet-latest"],
+  "context_window": 200000,
+  "max_output_tokens": 8192,
+  "capabilities": ["streaming", "tools", "json_schema", "vision"],
+  "providers": ["provider_a", "provider_b"],
+  "status": "available",
+  "deprecated": false
+}
+```
+
+`GET /v1/models/{model}` returns a single object in the same shape. Phase 1 performs exact logical-id
+lookup and returns `404 model_not_found` for an unknown id. Once per-key filtering exists, a hidden
+model returns the same 404 rather than disclosing its existence with a 403.
 
 ## 6. `GET /health`
 

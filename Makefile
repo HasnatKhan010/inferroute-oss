@@ -55,7 +55,7 @@ help:
 	@echo "  make tools       install the pinned golangci-lint $(GOLANGCI_LINT_VERSION) into $(GOBIN)"
 	@echo "  make clean       remove build and coverage artifacts"
 	@echo
-	@echo "'make run' serves public :8080 and internal :9464; /ready stays 503 until IR-018."
+	@echo "'make run' serves public :8080 and internal :9464; the static registry makes /ready return 200."
 
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/ ./cmd/...

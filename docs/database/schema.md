@@ -403,15 +403,24 @@ indexes slow the write path, which is the path under the most pressure.
 
 | Table | Retention default | Mechanism |
 |-------|------------------|-----------|
-| `requests`, `request_usage` | 90 days hot (`INFERROUTE_RETENTION_DAYS`) | Drop monthly partitions; export before drop if archiving is enabled |
+| `requests`, `request_usage` | At least 90 days hot (`INFERROUTE_RETENTION_DAYS`) | Detach whole monthly partitions only after their upper bound is older than the cutoff; archive and verify before drop |
 | `provider_health` | 180 days | Delete by `observed_at` (low volume) |
-| `audit_logs` | 400 days minimum | Never deleted by the app; archival is an operator decision |
+| `audit_logs` | 400 days minimum; retained indefinitely by default | Append-only and never deleted by the app; any future disposal policy requires a new decision |
 | `api_keys` | Never deleted | `revoked_at` set; rows retained for attribution |
 | `users` | Never deleted | `disabled_at` set (FK from audit logs must not break) |
 
 Aggregation for long-term reporting (rollups beyond 90 days) is FUTURE: a daily
 `usage_daily` summary table. It is not built until someone actually needs >90-day reporting,
 because a rollup that nobody queries is a maintenance liability.
+
+Monthly partition retention is a minimum, not an exact row-level deadline. A partition is eligible
+only when its exclusive upper bound is at or before `now() - INFERROUTE_RETENTION_DAYS`; therefore
+the default keeps 90 to roughly 121 days depending on the calendar boundary. The deployment
+operator owns the monthly check. For each eligible pair of `requests` and `request_usage`
+partitions, the operator detaches them, exports both to durable storage, records row counts and
+SHA-256 digests in an archive manifest, restores or reads back a sample, and only then drops the
+detached tables. A failed export, count mismatch, digest mismatch, or read-back failure stops the
+drop and is escalated through the normal incident process.
 
 ## 7. Migration policy
 

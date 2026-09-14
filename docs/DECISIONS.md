@@ -98,6 +98,7 @@ real alternative.
 | D-36 | Usage is written asynchronously through a bounded buffer, and overflow is **counted, never silent** | Billing writes must not add latency to responses, but data loss must be visible | Synchronous writes (latency) or unbounded buffers (OOM) |
 | D-37 | No distributed locks in Redis | Correct distributed locking is subtle; every place tempted to use one has a lock-free design | Redlock-style locking |
 | D-38 | Every Redis key has a TTL, produced only by `keys.go` constructors | Prevents both key leaks and prefix sprawl | Ad-hoc key strings |
+| D-39 | Keep request/usage monthly partitions for at least 90 days, archive and verify before drop, and retain append-only audit logs for at least 400 days and indefinitely by default; the deployment operator owns the monthly verification | Whole-partition retention stays cheap without silently losing accounting or audit evidence | Row-level deletes, unverified drops, or application-managed audit deletion |
 
 ### 2.5 Security
 

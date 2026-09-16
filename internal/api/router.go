@@ -3,6 +3,8 @@ package api
 import (
 	"errors"
 	"inferroute/internal/api/handler"
+	"inferroute/internal/api/middleware"
+	"inferroute/internal/apperr"
 	"inferroute/internal/config"
 	"inferroute/internal/gateway"
 	"inferroute/internal/observability"
@@ -13,14 +15,31 @@ import (
 // NewPublicRouter exposes Phase 1 public endpoints and the bootstrap readiness
 // gate. A missing readiness gate fails closed; server construction still
 // requires one.
-func NewPublicRouter(readiness *observability.Readiness, cfg *config.Config, models *gateway.Models) *http.ServeMux {
+func NewPublicRouter(readiness *observability.Readiness, cfg *config.Config, models *gateway.Models) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/v1/chat/completions", handler.ChatCompletions(cfg.MaxBodyBytes, cfg.MaxJSONDepth))
+	mux.Handle("/v1/chat/completions", handler.ChatCompletions(cfg.MaxJSONDepth))
 	mux.Handle("/v1/models", handler.ListModels(models))
 	mux.Handle("/v1/models/{id}", handler.GetModel(models))
-	mux.HandleFunc("GET /health", handler.Health)
-	mux.Handle("GET /ready", handler.Ready(readiness))
-	return mux
+	mux.Handle("/health", requireMethod(http.MethodGet, http.HandlerFunc(handler.Health)))
+	mux.Handle("/ready", requireMethod(http.MethodGet, handler.Ready(readiness)))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		apperr.Render(w, middleware.RequestID(r.Context()), apperr.NotFound())
+	})
+	return middleware.SecurityHeaders(cfg.AssumeTLSTerminated,
+		middleware.CORS(cfg.CORSAllowedOrigins,
+			middleware.Timeout(cfg.RequestTimeout,
+				middleware.BodyLimit(cfg.MaxBodyBytes, mux))))
+}
+
+func requireMethod(method string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != method {
+			w.Header().Set("Allow", method)
+			apperr.Render(w, middleware.RequestID(r.Context()), apperr.MethodNotAllowed())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // NewInternalRouter explicitly isolates profiling and metrics. Although pprof

@@ -11,14 +11,16 @@ listener `:9464` is separate and must never be exposed publicly. <!-- contract-r
 
 IR-013 implements internal `/metrics` (process collectors and build/start gauges) and optional
 internal `/debug/pprof/`. IR-018 implements public `/health` and `/ready`; readiness starts with
-config `ok` and registry `not_ready`, and becomes permanently false during drain. IR-014 supplies request IDs and panic
-recovery on the public listener; IR-015 supplies canonical API errors. IR-017 wires
+config and registry `ok`, and becomes permanently false during drain. IR-014 supplies request IDs
+and panic recovery on the public listener; IR-015 supplies canonical API errors. IR-017 wires
 `POST /v1/chat/completions`: a valid, non-streaming request returns the canonical 503
 `no_provider_available` envelope until Phase 2 configures providers, while invalid requests return
-their canonical 400 error. The route also enforces configured body and JSON-depth limits, requires
+their canonical 400 error. The route enforces configured body and JSON-depth limits, requires
 an `application/json` media type, and renders canonical 413, 415, and 405 errors; the 405 response
-includes `Allow: POST`. All other public paths currently return stdlib 404; health and model
-handlers are later Phase 1 tasks. The public listener never serves metrics or profiling.
+includes `Allow: POST`. IR-019 serves the static model list and exact-id lookup. IR-020 applies
+request deadlines, streaming body limits, security headers and configured CORS to the public
+handler; unknown paths return canonical request-correlated `404 not_found`. The public listener
+never serves metrics or profiling.
 
 Direct construction of the public router without a readiness gate also returns the same 503
 response (IR-027); server construction still rejects a missing shared readiness dependency.
@@ -32,7 +34,7 @@ response (IR-027); server construction still rejects a missing shared readiness 
 | POST | `/v1/chat/completions` | key | 1 (stub) → 2 (real) → 9 (streaming) | Chat completion |
 | POST | `/v1/responses` | key | 9 | Responses API (stateless subset) |
 | GET | `/v1/models` | key | 1 (static) → 3 (registry) | List models available to the key |
-| GET | `/v1/models/{model}` | key | 3 | Model detail |
+| GET | `/v1/models/{model}` | key | 1 (exact id) → 3 (aliases) | Model detail |
 | GET | `/health` | none | 1 | Liveness |
 | GET | `/ready` | none | 1 | Readiness (dependencies) |
 | GET | `/metrics` | none, **internal listener only** | 1 | Prometheus scrape |

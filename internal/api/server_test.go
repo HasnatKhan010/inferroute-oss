@@ -231,8 +231,9 @@ func TestGracefulDrainBothListenersL05(t *testing.T) {
 	r := startServer(t, func(deps *ServerDeps) {
 		deps.Readiness.MarkReady()
 		cfg := config.Defaults()
-		public := NewPublicRouter(deps.Readiness, &cfg, gateway.NewStaticModels())
+		public := http.NewServeMux()
 		public.HandleFunc("GET /hold", hold(enteredPublic, finishedPublic))
+		public.Handle("/", NewPublicRouter(deps.Readiness, &cfg, gateway.NewStaticModels()))
 		deps.Public = public
 		deps.Internal = hold(enteredInternal, finishedInternal)
 		deps.ShutdownContext = func(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {

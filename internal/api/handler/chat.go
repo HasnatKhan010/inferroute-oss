@@ -16,7 +16,7 @@ const jsonMediaType = "application/json"
 
 // ChatCompletions decodes and validates a chat request before honestly
 // reporting that Phase 1 has no configured provider.
-func ChatCompletions(maxBodyBytes int64, maxJSONDepth int) http.HandlerFunc {
+func ChatCompletions(maxJSONDepth int) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		requestID := middleware.RequestID(r.Context())
 		if r.Method != http.MethodPost {
@@ -29,7 +29,6 @@ func ChatCompletions(maxBodyBytes int64, maxJSONDepth int) http.HandlerFunc {
 			apperr.Render(w, requestID, apperr.UnsupportedMediaType())
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			var maxBytesError *http.MaxBytesError

@@ -121,7 +121,8 @@ func TestSignalProcessHelper(t *testing.T) {
 	}
 	readiness := &observability.Readiness{}
 	readiness.MarkReady()
-	public := NewPublicRouter(readiness, &cfg, gateway.NewStaticModels())
+	public := http.NewServeMux()
+	public.Handle("/", NewPublicRouter(readiness, &cfg, gateway.NewStaticModels()))
 	release := make(chan struct{})
 	if mode == gracefulMode {
 		// Stdin is a test control channel; production has no control endpoint.

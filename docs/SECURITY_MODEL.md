@@ -239,6 +239,11 @@ Content-Security-Policy: default-src 'none'                       (API responses
 The dashboard gets its own CSP, allowing only its own origin for scripts and styles, defined
 with the dashboard in Phase 11.
 
+IR-020 implements this public-listener policy. Origin matching is exact; configured non-wildcard
+responses add `Vary: Origin`, allowed preflights return 204, and disallowed origins receive no CORS
+headers. Request bodies are bounded with the streaming `http.MaxBytesReader` before handlers read
+them, and application contexts carry the configured request deadline.
+
 ## 10. Data protection
 
 | Data | Retention | Notes |

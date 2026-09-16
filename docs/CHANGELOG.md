@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Public HTTP policy middleware (IR-020): requests receive application deadlines and streaming body
+  limits; responses carry the documented security headers; unknown paths use canonical errors; CORS
+  is silent by default and supports validated exact origins when configured.
+
 - Static model registry (IR-019): `GET /v1/models` lists the built-in `ir-chat-large` identity and
   `GET /v1/models/{id}` retrieves it or returns the canonical `404 model_not_found` envelope. Loading
   the static registry also satisfies the Phase 1 registry readiness check.

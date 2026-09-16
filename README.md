@@ -49,6 +49,7 @@ honest failure behavior, real observability, and correct billing data — not a 
 | Strict chat request validation and honest no-provider response | **Complete** (Phase 1, IR-016/IR-017) |
 | Static `/v1/models` list and exact-id retrieval | **Complete** (Phase 1, IR-019) |
 | Streaming body limits, request deadlines, security headers, canonical 404s, configurable CORS | **Complete** (Phase 1, IR-020) |
+| Scripted test upstream and in-process full HTTP integration harness | **Complete** (Phase 1, IR-022) |
 | Provider calls | **Not implemented** |
 
 ```

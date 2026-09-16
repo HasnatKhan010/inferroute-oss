@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- In-process integration harness (IR-022): ordinary tests now boot the complete Phase 1 public HTTP
+  chain, and a deterministic test-only upstream can script statuses, malformed bodies, blocked
+  responses, disconnects, and captured requests without external services.
+
 - Public HTTP policy middleware (IR-020): requests receive application deadlines and streaming body
   limits; responses carry the documented security headers; unknown paths use canonical errors; CORS
   is silent by default and supports validated exact origins when configured.

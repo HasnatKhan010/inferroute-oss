@@ -39,12 +39,14 @@ BUILD_DATE ?= $(shell git show -s --format=%cI HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.buildDate=$(BUILD_DATE)
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint fmt docs-check run cover coverage-check security security-tools tools clean
+.PHONY: help build test test-integration test-all lint fmt docs-check run cover coverage-check security security-tools tools clean
 
 help:
 	@echo "InferRoute:"
 	@echo "  make build       compile ./cmd/... into ./$(BIN_DIR), stamped with version and commit"
 	@echo "  make test        unit tests: -race -short, order shuffled"
+	@echo "  make test-integration  in-process integration tests with no external network"
+	@echo "  make test-all    unit and in-process integration tests"
 	@echo "  make lint        golangci-lint (includes go vet) and the gofumpt format check"
 	@echo "  make fmt         apply gofumpt"
 	@echo "  make docs-check  documentation links, IDs, and repeated contract values"
@@ -64,6 +66,11 @@ build:
 # and the only way to keep that true is to break the order on every run.
 test:
 	$(GO) test -race -short -shuffle=on ./...
+
+test-integration:
+	$(GO) test -race -shuffle=on ./test/integration/...
+
+test-all: test
 
 # One command, three checks: `golangci-lint run` includes the govet linter and reports the
 # enabled formatters as findings, so go vet and the gofumpt check each run exactly once. A

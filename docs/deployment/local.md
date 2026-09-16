@@ -321,7 +321,8 @@ same change.
 
 | Command | Purpose | Task |
 |---------|---------|------|
-| `make test-integration` | brings up Postgres + Redis, runs `-tags=integration` | IR-022 |
+| `make test-integration` | runs the in-process gateway suite with test fakes and no external network | IR-022 |
+| `make test-all` | runs the complete unit and in-process integration suite | IR-022 |
 | `make migrate-up` | apply migrations | IR-080 |
 | `make migrate-status` | show applied and pending migrations | IR-080 |
 | `make migrate-new name=…` | scaffold a new migration pair | IR-080 |

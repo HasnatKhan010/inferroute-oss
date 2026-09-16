@@ -208,15 +208,17 @@ external URLs are not checked.
 `make test` and `make cover` pass `-race`, which requires cgo and therefore a C compiler
 ([deployment/local.md §1](deployment/local.md)).
 
-Specified but not yet built — the owning task adds the target:
-
 ```bash
-make test-integration  # brings up Postgres + Redis, runs tagged tests   (IR-022)
+make test-integration  # in-process gateway suite; fakes only, no external network
 ```
 
 ```bash
-make test-all          # everything except load                          (IR-022)
+make test-all          # unit plus in-process integration (same complete set as make test)
 ```
+
+IR-022 supplies both targets and makes the in-process integration package part of ordinary
+`make test`. Store-backed integration targets are added with the Phase 7 stores; they will use real
+PostgreSQL and Redis rather than replacing them with fakes.
 
 ## 12. Test naming and structure
 

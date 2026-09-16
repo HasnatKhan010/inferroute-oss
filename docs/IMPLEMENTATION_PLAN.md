@@ -362,10 +362,15 @@ cause is ours rather than the toolchain's — the `Makefile`.
 on a freshly linked `.test.exe`, `GOTMPDIR` on a volume that releases handles late, and the build
 cache. A retry loop around `go test` is explicitly **not** the fix: it would hide the first real
 failure that follows, which is the same defect class as a green CI run that tested nothing.
+The local reference later entered Smart App Control enforcement, which intentionally blocks every
+new unsigned Go test executable and cannot be fixed with a per-file exception. D-85 therefore uses
+the clean Windows Server 2025 CI runner as the native Windows reference without disabling the
+workstation's protection.
 **Tests.** None to add — this is a toolchain defect, not a behavior of ours. The evidence is the
 repeated run in the acceptance criterion.
-**Acceptance.** 20 consecutive `make test` runs exit 0 on the Windows reference machine, and the
-cause and the fix are recorded in `deployment/local.md §11`.
+**Acceptance.** 20 consecutive `make test` runs exit 0 on the Windows CI reference, the ordinary
+native Windows gate remains enabled, and the local Smart App Control cause and secure development
+path are recorded in `deployment/local.md §11`.
 
 ### IR-024 — Cross-document contract value consistency
 **Description.** Extend the documentation checker to detect conflicting documented ports,

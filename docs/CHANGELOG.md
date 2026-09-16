@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Native Windows verification (IR-023): CI now runs the complete race suite on Windows Server
+  2025. The local guide identifies Smart App Control blocks from Code Integrity event 3077 without
+  recommending retries, broad exclusions, or disabling workstation protection.
+
 - Supported-toolchain security update (IR-025): InferRoute now supports Go 1.26 and 1.27, verifies
   both in CI, scans the native Windows dependency graph, and upgrades Prometheus dependencies to
   remove GO-2026-5024.

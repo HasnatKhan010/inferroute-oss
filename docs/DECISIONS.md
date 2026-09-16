@@ -181,6 +181,12 @@ real alternative.
 |---|----------|--------|---------------------|
 | D-84 | Supersede D-77's version constraint: support Go 1.26 and 1.27, use client_golang v1.24.1 and x/sys v0.47.0, and verify the oldest supported release in CI | Go 1.27 is current stable, so PROJECT_SPEC C4 permits no minimum older than Go 1.26. The dependency upgrade removes GO-2026-5024 and keeps the Prometheus client on its supported line | Preserve the obsolete Go 1.23 contract with a vulnerable dependency, suppress the advisory, or maintain a private dependency fork |
 
+### 2.14 Native Windows test reference (IR-023)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-85 | Native Windows race tests run on the clean Windows Server 2025 CI reference; a workstation enforcing Smart App Control runs repository tests through Linux or relies on CI | Smart App Control intentionally blocks each new unsigned Go test executable and offers no per-file exception. The CI reference preserves native Windows coverage without reducing workstation protection | Turn off Smart App Control, add broad scanner exclusions, retry failed tests, or claim Linux-only testing covers Windows behavior |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

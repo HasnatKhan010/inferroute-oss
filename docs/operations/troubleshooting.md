@@ -1,13 +1,18 @@
 # Troubleshooting
 
 Status: **Authoritative**
-Last updated: 2026-09-01
+Last updated: 2026-09-16
 Runbook (alert response): [runbook.md](runbook.md) ·
 Local setup: [../deployment/local.md](../deployment/local.md)
 
 Symptom-first diagnosis. The runbook answers "an alert fired, what do I do"; this document
 answers "this specific thing is happening and I don't know why". Aimed at developers and
 operators, including the case where the reporter is a client with only a `request_id`.
+
+For Windows development, `An Application Control policy has blocked this file` on a newly built
+Go executable is diagnosed in [local setup §11](../deployment/local.md#11-troubleshooting-local-setup).
+Check the Code Integrity Operational log for event 3077. InferRoute's Windows reference tests run
+in CI; do not add test retries or weaken Smart App Control.
 
 ---
 

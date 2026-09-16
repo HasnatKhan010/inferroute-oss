@@ -421,7 +421,8 @@ go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
 | Slow first request after startup | Cold connection pools and registry load | Expected; `/ready` reports when warm |
 | `go`/`docker`/`make: command not found` right after installing them | The shell was open before the installer appended to `PATH` | Open a new shell. See the note in §1 |
 | `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1` | No C compiler on `PATH` | Install a MinGW-w64 toolchain and add its `bin` to `PATH` (§1). If `gcc --version` works but `gcc` cannot link (`cannot find -lkernel32`), the extraction was incomplete — re-extract |
-| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** A sharing violation prevents temporary executable deletion; the lock owner is unconfirmed. Reproduced with and without `-race` (KI-008) | Diagnose as described below; do not retry until green or exclude broad temporary/cache directories from scanning |
+| `An Application Control policy has blocked this file` for `go-build…\<pkg>.test.exe` | **Windows 11 with Smart App Control enforced.** Code Integrity rejects each new unsigned Go executable by design | Keep Smart App Control enabled. Run tests in Linux locally and use the native Windows CI gate; see below |
+| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** The earlier sharing violation was superseded before its lock owner was captured (KI-008) | Do not add retries or scanner exclusions. Check Code Integrity event 3077 first; use the native Windows CI gate |
 | Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
 
 ### Windows executable cleanup investigation (IR-023)
@@ -438,9 +439,19 @@ IR-023's requirement for 20 consecutive ordinary `make test` runs.
 
 The installed Go 1.27.0 source in `src/cmd/internal/robustio/` already retries Windows sharing
 violations for up to two seconds. Adding another test retry loop would hide failures.
-Windows reports both Defender and Avast installations, but that does not prove either owns
-the handle. The next step is to capture the failing file's handle/filter activity and test
-a fix for the identified cause. No antivirus exclusions or security-setting changes were made.
+
+On 2026-09-16, the current failure became deterministic and named its source. Code Integrity
+events 3033 and 3077 record Go and PowerShell attempting to launch freshly linked test/tool
+executables that fail the enterprise signing level under policy
+`{0283ac0f-fff1-49ae-ada1-8a933130cad6}`. Microsoft identifies that policy as
+`VerifiedAndReputableDesktop`, the Smart App Control enforcement policy. The registry reports
+`VerifiedAndReputablePolicyState = 1`; the generated executables report `NotSigned`.
+
+This is not a Defender or Avast exclusion problem. Smart App Control blocks unknown unsigned
+code and has no per-file development exception. Turning it off through Settings is a one-way
+security change, so the reference machine keeps it enabled. Native Windows race verification runs
+on the clean Windows Server 2025 CI reference; local testing uses Linux. No antivirus exclusion,
+retry, persistent `GOFLAGS=-work`, or security-setting change is part of the fix.
 
 ### Windows loopback investigation (IR-026)
 

@@ -85,7 +85,8 @@ importing the router — fails `make lint` with the ADR reference in the message
 each illegal import and watching it fail, not by reading the config: the first version of that
 config was silently inert on Windows and looked correct.
 
-The toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo), Docker Engine
+InferRoute supports Go 1.26 and 1.27; CI builds and race-tests both supported releases. The
+reference toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo), Docker Engine
 29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node 24.18.0 — each verified by running it rather
 than by trusting an installer's exit code. The verified versions and the commands used are in
 [docs/deployment/local.md §1](docs/deployment/local.md).

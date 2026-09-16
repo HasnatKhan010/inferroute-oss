@@ -26,6 +26,10 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Supported-toolchain security update (IR-025): InferRoute now supports Go 1.26 and 1.27, verifies
+  both in CI, scans the native Windows dependency graph, and upgrades Prometheus dependencies to
+  remove GO-2026-5024.
+
 - In-process integration harness (IR-022): ordinary tests now boot the complete Phase 1 public HTTP
   chain, and a deterministic test-only upstream can script statuses, malformed bodies, blocked
   responses, disconnects, and captured requests without external services.

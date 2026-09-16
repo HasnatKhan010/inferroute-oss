@@ -175,6 +175,12 @@ real alternative.
 |---|----------|--------|---------------------|
 | D-83 | Readiness is a concurrency-safe registry of named `ok`, `degraded`, or `not_ready` checks. Any not-ready or unknown state returns 503; degraded returns 200; draining adds a not-ready lifecycle check and cannot be reversed. `/health` returns only `{"status":"ok"}` | Later phases can publish dependency state without editing the HTTP handler; fail-closed states prevent accidental admission, while the minimal liveness body cannot disclose versions or dependencies | Hard-coded dependency checks in the handler, treating unknown states as healthy, or exposing build/dependency details from liveness |
 
+### 2.13 Supported Go and metrics dependency (IR-025)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-84 | Supersede D-77's version constraint: support Go 1.26 and 1.27, use client_golang v1.24.1 and x/sys v0.47.0, and verify the oldest supported release in CI | Go 1.27 is current stable, so PROJECT_SPEC C4 permits no minimum older than Go 1.26. The dependency upgrade removes GO-2026-5024 and keeps the Prometheus client on its supported line | Preserve the obsolete Go 1.23 contract with a vulnerable dependency, suppress the advisory, or maintain a private dependency fork |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

@@ -147,9 +147,11 @@ not a formality.
 
 ## 10. CI pipeline
 
-IR-021 implements `build`, `lint`, `unit`, `docs-check`, `security`, and `coverage` on
-Ubuntu 24.04 with Go 1.27.0. Each job runs its Makefile target; action revisions and scanner
-versions are pinned. Pushes and pull requests receive the same checks with read-only permissions.
+IR-021 implements `build`, `lint`, `unit`, `docs-check`, `security`, and `coverage` on Ubuntu
+24.04. Primary jobs use Go 1.27.1; minimum-version build and race jobs use Go 1.26.8. Each job runs
+its Makefile target; action revisions and scanner versions are pinned. Pushes
+and pull requests receive the same checks with read-only permissions. The security workflow also
+runs `govulncheck` on Windows Server 2025 so Windows-only dependency paths are scanned natively.
 Other rows below remain phase-specific planned jobs. In particular, container image scanning
 starts when there is a container image; it is not claimed by the current security job.
 
@@ -164,10 +166,12 @@ tools and querying the vulnerability database are explicit CI setup/security ope
 | `build` | `go build ./...` (+ `web` build from Phase 11) | yes |
 | `lint` | `golangci-lint run` (one command: the linters, the `govet` checks, and the `gofumpt` check) | yes |
 | `unit` | `go test -race -short ./...` | yes |
+| `minimum-build` / `minimum-unit` | Build and race tests on Go 1.26.8 | yes |
 | `docs-check` | `make docs-check` | yes |
 | `integration` | `go test -race -tags=integration ./test/...` with Postgres + Redis services | yes |
 | `sdk-compat` | Official OpenAI SDK scripts against a running gateway (Phase 2+) | yes |
 | `security` | `govulncheck`, `gitleaks`, Trivy image scan | yes (high/critical) |
+| `windows-vulnerability` | Native Windows `govulncheck` | yes |
 | `migrations` | Fresh migrate + upgrade-from-previous-release | yes (Phase 7+) |
 | `coverage` | Report + per-package thresholds | yes (thresholds), advisory otherwise |
 | `load-smoke` | Short k6 smoke (1 min) | advisory (Phase 12+) |

@@ -1,7 +1,7 @@
 # Local Development Setup
 
 Status: **Authoritative** (target state; the stack lands incrementally across Phases 0–10)
-Last updated: 2026-09-01
+Last updated: 2026-09-16
 Production: [production.md](production.md) · Runbook: [../operations/runbook.md](../operations/runbook.md)
 
 Goal: **clone → `make dev` → a working gateway**, with no manual database setup and no real
@@ -13,7 +13,7 @@ provider credentials required.
 
 | Tool | Version | Required for | Verify |
 |------|---------|--------------|--------|
-| Go | ≥ 1.23 | Everything | `go version` |
+| Go | ≥ 1.26 | Everything | `go version` |
 | A C compiler | any | `go test -race` (`make test`, `make cover`) | `gcc --version` |
 | Docker + Compose v2 | recent | Postgres, Redis, observability stack | `docker compose version` |
 | Make | any | Task entry points | `make --version` |

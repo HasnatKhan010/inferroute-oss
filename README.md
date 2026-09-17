@@ -86,7 +86,7 @@ each illegal import and watching it fail, not by reading the config: the first v
 config was silently inert on Windows and looked correct.
 
 InferRoute supports Go 1.26 and 1.27; CI builds and race-tests both supported releases and runs
-the full race suite natively on Windows Server 2025. The
+the full race suite plus independent raw TCP/curl loopback probes on Windows Server 2025. The
 reference toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo), Docker Engine
 29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node 24.18.0 — each verified by running it rather
 than by trusting an installer's exit code. The verified versions and the commands used are in

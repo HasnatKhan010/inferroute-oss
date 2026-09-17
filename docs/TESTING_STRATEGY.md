@@ -172,7 +172,7 @@ tools and querying the vulnerability database are explicit CI setup/security ope
 | `sdk-compat` | Official OpenAI SDK scripts against a running gateway (Phase 2+) | yes |
 | `security` | `govulncheck`, `gitleaks`, Trivy image scan | yes (high/critical) |
 | `windows-vulnerability` | Native Windows `govulncheck` | yes |
-| `windows-unit` | Native Windows race tests on Windows Server 2025 | yes |
+| `windows-unit` | Native Windows race tests plus raw TCP/curl loopback probes | yes |
 | `migrations` | Fresh migrate + upgrade-from-previous-release | yes (Phase 7+) |
 | `coverage` | Report + per-package thresholds | yes (thresholds), advisory otherwise |
 | `load-smoke` | Short k6 smoke (1 min) | advisory (Phase 12+) |

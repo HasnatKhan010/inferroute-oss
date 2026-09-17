@@ -88,3 +88,7 @@ jobs:
           $env:Path = "C:\msys64\ucrt64\bin;C:\msys64\usr\bin;$env:Path"
           Get-Command make, gcc, go
           make test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          make build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./tools/diagnostics/windows-loopback.ps1

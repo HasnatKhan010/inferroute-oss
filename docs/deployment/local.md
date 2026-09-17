@@ -466,6 +466,15 @@ Avast `detections.log` records analysis of `bin/gateway.exe` at 08:44:47 UTC, an
 These establish scanner involvement, not the cause of the stall. No scanner settings changed.
 The real Windows gateway's `/ready`, `/metrics` and opt-in profiling were verified after startup.
 
+On 2026-09-17, the Smart App Control-approved gateway binary completed 100 raw `TcpClient`
+HTTP exchanges and 100 independent `curl` requests against `/health`; every request returned
+`HTTP/1.1 200 OK`/status 200. The Windows Server 2025 reference also completed 20 consecutive full
+race suites in [CI run 35135835056](https://github.com/HasnatKhan010/inferroute/actions/runs/35135835056).
+Together these isolate the historical stalls to the original workstation enforcement environment,
+not the listener, HTTP stack, or test concurrency. The permanent Windows gate runs
+`tools/diagnostics/windows-loopback.ps1` after the full race suite and build. It uses both raw TCP
+and `curl`, performs no request retry, and fails on the first missing or non-200 response.
+
 Local Linux verification used `golang:1.27.0-bookworm` (image digest
 `sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452`), a read-only source
 mount copied into the container, and the existing Go download cache as a read-only file proxy.

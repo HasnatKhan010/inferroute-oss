@@ -26,6 +26,9 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- Windows loopback verification (IR-026): the native Windows gate now follows the full race suite
+  with independent raw TCP and curl health probes, failing on the first timeout or non-200 status.
+
 - Native Windows verification (IR-023): CI now runs the complete race suite on Windows Server
   2025. The local guide identifies Smart App Control blocks from Code Integrity event 3077 without
   recommending retries, broad exclusions, or disabling workstation protection.

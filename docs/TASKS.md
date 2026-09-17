@@ -76,7 +76,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | ID | Phase | Task | Status | Dependencies | Verification |
 |----|-------|------|--------|--------------|--------------|
 | IR-030 | 2 | Provider interfaces, normalized types, 16 error kinds | IN_PROGRESS | IR-016 | Interface assertions; `Kind` exhaustiveness; no upward imports (lint) |
-| IR-031 | 2 | Error classification and `Kind` → client code mapping | PLANNED | IR-030, IR-015 | C-03, C-04, E-01 full matrix |
+| IR-031 | 2 | Error classification and `Kind` → client code mapping | IN_PROGRESS | IR-030, IR-015 | C-03, C-04, E-01 full matrix |
 | IR-032 | 2 | Outbound HTTP client factory with SSRF controls | PLANNED | IR-011, IR-030 | C-08, N-07; private-IP dial refused; redirects refused |
 | IR-033 | 2 | Shared provider contract test suite | PLANNED | IR-030, IR-031, IR-032 | A deliberately broken adapter fails the suite |
 | IR-034 | 2 | Adapter A | PLANNED | IR-033, IR-005 | Contract suite green + one recorded live call |

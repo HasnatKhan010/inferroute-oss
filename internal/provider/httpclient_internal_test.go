@@ -1,6 +1,8 @@
 package provider
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"io"
@@ -33,6 +35,19 @@ func TestHTTPClientAppliesConfiguredTransportLimits(t *testing.T) {
 		t.Fatalf("client settings not applied: timeout=%s limit=%d tls=%s header=%s", client.Timeout, limited.limit, base.TLSHandshakeTimeout, base.ResponseHeaderTimeout)
 	}
 	client.CloseIdleConnections()
+
+	defaults := NewHTTPClient(HTTPClientConfig{})
+	defaultLimited, ok := defaults.Transport.(*responseLimitTransport)
+	if !ok {
+		t.Fatalf("default transport type = %T, want responseLimitTransport", defaults.Transport)
+	}
+	defaultBase, ok := defaultLimited.base.(*http.Transport)
+	if !ok {
+		t.Fatalf("default base transport type = %T, want http.Transport", defaultLimited.base)
+	}
+	if defaults.Timeout != 60*time.Second || defaultLimited.limit != 16<<20 || defaultBase.TLSHandshakeTimeout != 3*time.Second || defaultBase.ResponseHeaderTimeout != 30*time.Second {
+		t.Fatalf("documented defaults not applied: timeout=%s limit=%d tls=%s header=%s", defaults.Timeout, defaultLimited.limit, defaultBase.TLSHandshakeTimeout, defaultBase.ResponseHeaderTimeout)
+	}
 }
 
 func TestDialerUsesOnlyTheVettedResolvedAddress(t *testing.T) {
@@ -201,6 +216,44 @@ func TestConfiguredResponseLimitIsEnforcedAndBodyCloses(t *testing.T) {
 	}
 	if !body.closed {
 		t.Fatal("response body was not closed")
+	}
+}
+
+func TestResponseLimitCapsDecodedBody(t *testing.T) {
+	t.Parallel()
+
+	var compressed bytes.Buffer
+	writer := gzip.NewWriter(&compressed)
+	if _, err := writer.Write([]byte("decoded-body")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := gzip.NewReader(bytes.NewReader(compressed.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := &responseLimitTransport{
+		base: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: http.StatusOK, Body: decoded}, nil
+		}),
+		limit: 4,
+	}
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://provider.example", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := transport.RoundTrip(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, classified := ReadBoundedResponse("provider_a", "model_a", resp, 100)
+	if err := resp.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got != nil || !errors.Is(classified, ErrResponseTooLarge) {
+		t.Fatalf("decoded response = %q, %#v, want bounded failure", got, classified)
 	}
 }
 

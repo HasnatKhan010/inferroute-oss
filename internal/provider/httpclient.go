@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const defaultMaxResponseBytes int64 = 10 << 20
+const defaultMaxResponseBytes int64 = 16 << 20
 
 var (
 	// ErrRedirectDenied reports an upstream redirect that the shared client refused.

@@ -199,6 +199,12 @@ real alternative.
 |---|----------|--------|----------------------|
 | D-87 | The shared provider transport keeps at most 100 idle connections globally and 32 per provider host, with a 90 s idle timeout; the decoded response cap defaults to the documented 16 MiB | Provider calls should reuse TLS connections without leaving an unbounded pool, and the shared factory must carry the global upstream-body limit from the security/API contracts | Go's much smaller default idle pool, an unbounded pool, adapter-specific transport tuning, or the undocumented 10 MiB cap present in the initial PR |
 
+### 2.17 Provider contract testing (IR-033)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-88 | The shared contract package owns a fixed scenario catalogue and all assertions; each adapter supplies only a factory that loads its recorded fixture and exposes normalized wire observations. Phase 2 and Phase 9 streaming cases are separate mandatory groups activated by their owning phases, never per-adapter exemptions | Vendor wire shapes differ, but expected normalized behavior must not. A phase gate keeps the already-documented streaming deferral explicit while preventing adapters from selecting easier cases | Adapter-owned assertions, optional case lists, reflection over vendor JSON, or requiring unimplemented streaming behavior in Phase 2 |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

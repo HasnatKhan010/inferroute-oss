@@ -95,18 +95,16 @@ func CountsAgainstBreaker(kind Kind) bool {
 
 func classifyHTTP(status int, code, message string) Kind {
 	hint := strings.ToLower(code + " " + message)
-	switch {
-	case containsAny(hint, "context", "maximum context", "too many tokens"):
-		return KindContextLength
-	case containsAny(hint, "content_filter", "content filter", "safety", "policy"):
-		return KindContentFilter
-	case containsAny(hint, "quota", "billing", "insufficient credit"):
-		return KindQuotaExceeded
-	case containsAny(hint, "overloaded", "capacity"):
-		return KindOverloaded
-	}
 	switch status {
 	case http.StatusBadRequest:
+		switch {
+		case containsAny(hint, "context", "maximum context", "too many tokens"):
+			return KindContextLength
+		case containsAny(hint, "content_filter", "content filter", "safety", "policy"):
+			return KindContentFilter
+		case containsAny(hint, "quota", "billing", "insufficient credit"):
+			return KindQuotaExceeded
+		}
 		return KindInvalidRequest
 	case http.StatusUnauthorized:
 		return KindAuth
@@ -115,15 +113,22 @@ func classifyHTTP(status int, code, message string) Kind {
 	case http.StatusNotFound:
 		return KindNotFound
 	case http.StatusTooManyRequests:
+		if containsAny(hint, "quota", "billing", "insufficient credit") {
+			return KindQuotaExceeded
+		}
 		return KindRateLimit
-	case http.StatusServiceUnavailable:
-		return KindOverloaded
-	case 529:
+	case http.StatusServiceUnavailable, 529:
 		return KindOverloaded
 	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusGatewayTimeout:
+		if containsAny(hint, "overloaded", "capacity") {
+			return KindOverloaded
+		}
 		return KindUpstreamError
 	default:
 		if status >= 500 {
+			if containsAny(hint, "overloaded", "capacity") {
+				return KindOverloaded
+			}
 			return KindUpstreamError
 		}
 		return KindUnknown

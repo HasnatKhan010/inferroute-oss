@@ -172,8 +172,14 @@ func TestProviderFailurePolicyMatrix(t *testing.T) {
 	if got := provider.ClassifyHTTP("provider_a", "model_a", 599, "", "", 0); got.Kind != provider.KindUpstreamError {
 		t.Fatalf("unlisted 5xx maps to %s, want upstream_error", got.Kind)
 	}
-	if got := provider.ClassifyHTTP("provider_a", "model_a", http.StatusUnauthorized, "", "CAPACITY exhausted", 0); got.Kind != provider.KindOverloaded {
-		t.Fatalf("case-insensitive hint maps to %s, want overloaded", got.Kind)
+	if got := provider.ClassifyHTTP("provider_a", "model_a", http.StatusUnauthorized, "", "CAPACITY policy", 0); got.Kind != provider.KindAuth {
+		t.Fatalf("irrelevant hint changed 401 mapping to %s", got.Kind)
+	}
+	if got := provider.ClassifyHTTP("provider_a", "model_a", 599, "", "CAPACITY exhausted", 0); got.Kind != provider.KindOverloaded {
+		t.Fatalf("case-insensitive 5xx hint maps to %s, want overloaded", got.Kind)
+	}
+	if got := provider.ClassifyHTTP("provider_a", "model_a", http.StatusTeapot, "insufficient_quota", "", 0); got.Kind != provider.KindUnknown {
+		t.Fatalf("irrelevant hint changed unknown status mapping to %s", got.Kind)
 	}
 	if got := provider.ClassifyTransport("provider_a", "model_a", nil); got.Kind != provider.KindNetwork {
 		t.Fatalf("nil transport cause maps to %s, want network", got.Kind)

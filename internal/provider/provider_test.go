@@ -3,9 +3,8 @@ package provider_test
 import (
 	"context"
 	"errors"
-	"testing"
-
 	"inferroute/internal/provider"
+	"testing"
 )
 
 type contractProvider struct{}
@@ -14,9 +13,11 @@ func (contractProvider) Name() string { return "contract" }
 func (contractProvider) Capabilities(string) (provider.Capabilities, error) {
 	return provider.Capabilities{}, nil
 }
+
 func (contractProvider) ChatCompletion(context.Context, *provider.Request) (*provider.Response, error) {
 	return &provider.Response{}, nil
 }
+
 func (contractProvider) StreamChatCompletion(context.Context, *provider.Request) (provider.Stream, error) {
 	return contractStream{}, nil
 }
@@ -79,5 +80,46 @@ func TestErrorSupportsErrorsAsAndIsByKind(t *testing.T) {
 	var normalized *provider.Error
 	if !errors.As(err, &normalized) {
 		t.Fatal("provider error does not support errors.As")
+	}
+}
+
+func TestErrorSafeSummary(t *testing.T) {
+	t.Parallel()
+
+	var nilError *provider.Error
+	if got := nilError.Error(); got != "<nil>" {
+		t.Fatalf("nil error summary = %q, want <nil>", got)
+	}
+	if got := (&provider.Error{Kind: provider.KindTimeout}).Error(); got != "timeout" {
+		t.Fatalf("error summary without provider = %q, want timeout", got)
+	}
+	err := &provider.Error{
+		Kind:     provider.KindAuth,
+		Provider: "provider_a",
+		Message:  "upstream-secret-canary",
+	}
+	if got := err.Error(); got != "provider_a: auth" {
+		t.Fatalf("error summary = %q, want redacted provider kind", got)
+	}
+	if got := nilError.Unwrap(); got != nil {
+		t.Fatalf("nil error unwrap = %v, want nil", got)
+	}
+	if got := provider.Kind(255).String(); got != "invalid" {
+		t.Fatalf("invalid kind string = %q, want invalid", got)
+	}
+}
+
+func TestErrorIsHandlesNilValues(t *testing.T) {
+	t.Parallel()
+
+	var nilError *provider.Error
+	if !nilError.Is(nilError) {
+		t.Fatal("nil provider errors should match")
+	}
+	if nilError.Is(&provider.Error{Kind: provider.KindUnknown}) {
+		t.Fatal("nil provider error matched a non-nil error")
+	}
+	if (&provider.Error{Kind: provider.KindUnknown}).Is(errors.New("other")) {
+		t.Fatal("provider error matched an unrelated error type")
 	}
 }

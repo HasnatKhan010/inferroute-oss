@@ -187,6 +187,12 @@ real alternative.
 |---|----------|--------|---------------------|
 | D-85 | Native Windows race tests run on the clean Windows Server 2025 CI reference; a workstation enforcing Smart App Control runs repository tests through Linux or relies on CI | Smart App Control intentionally blocks each new unsigned Go test executable and offers no per-file exception. The CI reference preserves native Windows coverage without reducing workstation protection | Turn off Smart App Control, add broad scanner exclusions, retry failed tests, or claim Linux-only testing covers Windows behavior |
 
+### 2.15 Provider error classification (IR-031)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-86 | IR-031 returns an explicit `KindUnknown` for unclassified failures; IR-038 owns registration and incrementing of `inferroute_provider_unclassified_errors_total` when that kind is observed | Keeps error classification independent of the concrete metrics registry while ensuring unknowns cannot be silently folded into another kind; IR-038 is already the task that owns provider metric registration and attempt instrumentation | Registering a second provider counter inside the classifier, global mutable metric state, or hiding an unclassified failure behind `KindUpstreamError` |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

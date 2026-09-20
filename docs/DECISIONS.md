@@ -193,6 +193,12 @@ real alternative.
 |---|----------|--------|----------------------|
 | D-86 | IR-031 returns an explicit `KindUnknown` for unclassified failures; IR-038 owns registration and incrementing of `inferroute_provider_unclassified_errors_total` when that kind is observed | Keeps error classification independent of the concrete metrics registry while ensuring unknowns cannot be silently folded into another kind; IR-038 is already the task that owns provider metric registration and attempt instrumentation | Registering a second provider counter inside the classifier, global mutable metric state, or hiding an unclassified failure behind `KindUpstreamError` |
 
+### 2.16 Provider HTTP transport (IR-032)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-87 | The shared provider transport keeps at most 100 idle connections globally and 32 per provider host, with a 90 s idle timeout; the decoded response cap defaults to the documented 16 MiB | Provider calls should reuse TLS connections without leaving an unbounded pool, and the shared factory must carry the global upstream-body limit from the security/API contracts | Go's much smaller default idle pool, an unbounded pool, adapter-specific transport tuning, or the undocumented 10 MiB cap present in the initial PR |
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

@@ -75,7 +75,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 
 | ID | Phase | Task | Status | Dependencies | Verification |
 |----|-------|------|--------|--------------|--------------|
-| IR-030 | 2 | Provider interfaces, normalized types, 16 error kinds | IN_PROGRESS | IR-016 | Interface assertions; `Kind` exhaustiveness; no upward imports (lint) |
+| IR-030 | 2 | Provider interfaces, normalized types, 16 error kinds | DONE | IR-016 | 2026-09-20: compile-time `Provider`/`Stream` assertions and the 16-kind exhaustiveness/redaction/error-chain tests pass under `go test -race ./internal/provider`; provider coverage is 100.0% on this branch and `make lint` reports 0 issues, including the provider depguard rules. GitHub CI 35507410846 and Security 35507410856 are green on 499dd4b: build, race unit, coverage, lint, docs-check, minimum-Go, native Windows race, Linux/Windows vulnerability and secret scans all passed. This task defines types only, so it has no runtime request surface to exercise. |
 | IR-031 | 2 | Error classification and `Kind` → client code mapping | PLANNED | IR-030, IR-015 | C-03, C-04, E-01 full matrix |
 | IR-032 | 2 | Outbound HTTP client factory with SSRF controls | PLANNED | IR-011, IR-030 | C-08, N-07; private-IP dial refused; redirects refused |
 | IR-033 | 2 | Shared provider contract test suite | PLANNED | IR-030, IR-031, IR-032 | A deliberately broken adapter fails the suite |

@@ -24,10 +24,12 @@ func ClientError(err *Error) *apperr.Error {
 		return apperr.UpstreamInvalidResponse(err)
 	case KindTimeout:
 		return apperr.GatewayTimeout(err)
-	case KindOverloaded, KindUpstreamError, KindNetwork, KindUnknown:
+	case KindOverloaded:
+		return apperr.UpstreamUnavailable(err)
+	case KindUpstreamError, KindNetwork, KindUnknown:
 		return apperr.Upstream(err)
 	case KindCanceled:
-		return apperr.Internal(err)
+		return nil
 	default:
 		return apperr.Upstream(err)
 	}

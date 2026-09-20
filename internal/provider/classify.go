@@ -3,23 +3,15 @@ package provider
 import (
 	"context"
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 )
 
-// Classification is the normalized result of classifying an upstream failure.
-type Classification struct {
-	Kind         Kind
-	Retryable    bool
-	Unclassified bool
-}
-
 // ClassifyHTTP maps an upstream HTTP failure and optional provider hints to a normalized Error.
 func ClassifyHTTP(providerName, model string, status int, code, message string, retryAfter time.Duration) *Error {
-	kind, _ := classifyHTTP(status, code, message)
+	kind := classifyHTTP(status, code, message)
 	return &Error{
 		Kind:       kind,
 		Provider:   providerName,
@@ -35,11 +27,12 @@ func ClassifyHTTP(providerName, model string, status int, code, message string, 
 // ClassifyTransport maps a transport-level failure to a normalized Error.
 func ClassifyTransport(providerName, model string, err error) *Error {
 	kind := KindNetwork
-	if errors.Is(err, context.Canceled) {
+	switch {
+	case errors.Is(err, context.Canceled):
 		kind = KindCanceled
-	} else if errors.Is(err, context.DeadlineExceeded) {
+	case errors.Is(err, context.DeadlineExceeded):
 		kind = KindTimeout
-	} else {
+	default:
 		var netErr net.Error
 		if errors.As(err, &netErr) && netErr.Timeout() {
 			kind = KindTimeout
@@ -51,6 +44,18 @@ func ClassifyTransport(providerName, model string, err error) *Error {
 		Model:     model,
 		Retryable: Retryable(kind, 0),
 		Cause:     err,
+	}
+}
+
+// CanFallback reports whether another provider may be attempted after kind.
+func CanFallback(kind Kind) bool {
+	switch kind {
+	case KindNetwork, KindTimeout, KindOverloaded, KindUpstreamError, KindRateLimit,
+		KindQuotaExceeded, KindMalformedResponse, KindAuth, KindPermission, KindNotFound,
+		KindUnsupported, KindUnknown:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -88,46 +93,40 @@ func CountsAgainstBreaker(kind Kind) bool {
 	}
 }
 
-// ClassifyStatus returns the normalized kind and policy flags without constructing an Error.
-func ClassifyStatus(status int, code, message string) Classification {
-	kind, unclassified := classifyHTTP(status, code, message)
-	return Classification{Kind: kind, Retryable: Retryable(kind, 0), Unclassified: unclassified}
-}
-
-func classifyHTTP(status int, code, message string) (Kind, bool) {
+func classifyHTTP(status int, code, message string) Kind {
 	hint := strings.ToLower(code + " " + message)
 	switch {
 	case containsAny(hint, "context", "maximum context", "too many tokens"):
-		return KindContextLength, false
+		return KindContextLength
 	case containsAny(hint, "content_filter", "content filter", "safety", "policy"):
-		return KindContentFilter, false
+		return KindContentFilter
 	case containsAny(hint, "quota", "billing", "insufficient credit"):
-		return KindQuotaExceeded, false
+		return KindQuotaExceeded
 	case containsAny(hint, "overloaded", "capacity"):
-		return KindOverloaded, false
+		return KindOverloaded
 	}
 	switch status {
 	case http.StatusBadRequest:
-		return KindInvalidRequest, false
+		return KindInvalidRequest
 	case http.StatusUnauthorized:
-		return KindAuth, false
+		return KindAuth
 	case http.StatusForbidden:
-		return KindPermission, false
+		return KindPermission
 	case http.StatusNotFound:
-		return KindNotFound, false
+		return KindNotFound
 	case http.StatusTooManyRequests:
-		return KindRateLimit, false
+		return KindRateLimit
 	case http.StatusServiceUnavailable:
-		return KindOverloaded, false
+		return KindOverloaded
 	case 529:
-		return KindOverloaded, false
+		return KindOverloaded
 	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusGatewayTimeout:
-		return KindUpstreamError, false
+		return KindUpstreamError
 	default:
 		if status >= 500 {
-			return KindUpstreamError, false
+			return KindUpstreamError
 		}
-		return KindUnknown, true
+		return KindUnknown
 	}
 }
 
@@ -138,9 +137,4 @@ func containsAny(value string, needles ...string) bool {
 		}
 	}
 	return false
-}
-
-// LimitReader returns a reader that reports KindMalformedResponse once limit bytes are exceeded.
-func LimitReader(r io.Reader, limit int64) io.Reader {
-	return io.LimitReader(r, limit+1)
 }

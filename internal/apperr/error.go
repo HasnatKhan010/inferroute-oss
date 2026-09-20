@@ -101,6 +101,13 @@ func PayloadTooLarge() *Error      { return newError(CodePayloadTooLarge) }
 func UnsupportedMediaType() *Error { return newError(CodeUnsupportedMediaType) }
 func Internal(cause error) *Error  { err := newError(CodeInternal); err.Cause = cause; return err }
 func Upstream(cause error) *Error  { err := newError(CodeUpstream); err.Cause = cause; return err }
+func UpstreamUnavailable(cause error) *Error {
+	err := newError(CodeUpstream)
+	err.HTTPStatus = 503
+	err.Cause = cause
+	return err
+}
+
 func UpstreamInvalidResponse(cause error) *Error {
 	err := newError(CodeUpstreamInvalidResponse)
 	err.Cause = cause

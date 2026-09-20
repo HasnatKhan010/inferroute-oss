@@ -20,7 +20,7 @@ func TestTypedConstructorsCoverCatalogue(t *testing.T) {
 		ConflictingCredentials(), InvalidModelFormat("model"), InvalidAPIKey(), InsufficientScope(),
 		ModelAccessDenied(), AdminRequired(), ModelNotFound(), NotFound(), MethodNotAllowed(), PayloadTooLarge(),
 		UnsupportedMediaType(), RateLimitExceeded(retryAfter), QuotaExceeded(retryAfter),
-		ProviderRateLimited(retryAfter), Internal(cause), Upstream(cause), UpstreamInvalidResponse(cause),
+		ProviderRateLimited(retryAfter), Internal(cause), Upstream(cause), UpstreamUnavailable(cause), UpstreamInvalidResponse(cause),
 		ProviderConfiguration(cause), NoProviderAvailable(retryAfter), ServiceUnavailable(retryAfter), GatewayTimeout(cause),
 	}
 	want := make(map[Code]struct{}, len(AllCodes()))

@@ -73,7 +73,7 @@ Summarized obligations, run against **every** adapter:
 | C-01 | Normalizes a successful non-streaming response | C | 2 | Canonical `Response`, `Usage.Source = "provider"` |
 | C-02 | Normalizes a streaming response into `StreamEvent`s | C | 9 | Deltas ordered, terminal event once, usage when requested |
 | C-03 | Maps every documented upstream error to the correct `Kind` | C | 2 | Table of status/body → `Kind`; no `KindUnknown` for documented cases |
-| C-04 | Unclassifiable error | C | 2 | `KindUnknown` + `inferroute_provider_unclassified_errors_total` |
+| C-04 | Unclassifiable error | C | 2 | IR-031 yields explicit `KindUnknown`; IR-038 increments `inferroute_provider_unclassified_errors_total` when it is observed |
 | C-05 | Never retries internally | C | 2 | Fake transport records exactly one attempt |
 | C-06 | Never logs above debug; never logs content | C, S | 2 | Log capture asserts no info+ records and no canary |
 | C-07 | Honors `ctx` cancellation promptly | C | 2 | Returns within the documented bound; upstream connection closed |

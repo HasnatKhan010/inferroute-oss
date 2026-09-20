@@ -442,10 +442,11 @@ import upward.
 **Description.** Shared helpers mapping upstream status codes, bodies, and transport failures
 to `Kind` + retryability, and `Kind` → client-facing `apperr` code.
 **Dependencies.** IR-030, IR-015.
-**Files.** `internal/provider/classify.go`, `internal/apperr/frommprovider.go`.
+**Files.** `internal/provider/{classify.go,client_error.go}`, `internal/apperr/error.go`.
 **Notes.** Classification lives here, not in each adapter, so adapters only supply
-provider-specific hints. Unclassifiable failures become `KindUnknown` **and** increment
-`inferroute_provider_unclassified_errors_total` — a silent `KindUnknown` hides a real gap.
+provider-specific hints. Unclassifiable failures become the explicit `KindUnknown`; IR-038
+increments `inferroute_provider_unclassified_errors_total` whenever that kind is observed.
+Registration stays in IR-038's single metrics site rather than creating a second collector here.
 **Tests.** C-03, C-04, E-01 (the matrix), plus `Kind`→status mapping.
 **Acceptance.** The full documented matrix passes; every `Kind` maps to exactly one documented
 client code.

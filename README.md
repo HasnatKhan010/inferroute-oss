@@ -64,6 +64,8 @@ usage and cost tracking, and streaming.
 
 ## Contributing
 
+[Good first issues](https://github.com/HasnatKhan010/inferroute-oss/contribute) · [Contributor guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a vulnerability](SECURITY.md)
+
 InferRoute is maintained by [Hasnat Khan](https://github.com/HasnatKhan010).
 
 - **Report a bug.** Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and include

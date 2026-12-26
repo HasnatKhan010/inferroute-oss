@@ -107,17 +107,14 @@ Rules:
   obvious placeholders.
 - Rewriting history on a shared branch is forbidden.
 
-### Solo contributor workflow
+### Contributor workflow
 
-The project owner and sole contributor is **Hasnat Khan (`@HasnatKhan010`)**, as requested by
-the owner on 2026-09-02. New local commits use the existing identity
-`Hasnat Khan <hk5610504@gmail.com>`. Automation must not add bot authors or `Co-authored-by`
-trailers. Existing history is preserved; attribution is never rewritten to hide another author.
+Hasnat Khan (@HasnatKhan010) maintains InferRoute. External contributors follow
+[CONTRIBUTING.md](../CONTRIBUTING.md) and push task branches to their own forks.
+Use your own Git identity and preserve original attribution. Automation must not add bot co-authors.
 
-For each completed task, review the diff and verification evidence, commit on its task branch,
-push it, open a PR, and merge only after the applicable checks pass. The owner performs the review
-in this solo workflow; do not invent an independent approval. Check `TASKS.md` before starting the
-next task. A phase release still requires every phase task and phase acceptance check (§9).
+Open a PR per task. The maintainer reviews the diff and verification evidence and merges after
+applicable checks pass. Record only reviews that happened. Phase releases require all phase checks (§9).
 
 For the owner's 2026-09-03 Phase 1 continuation, keep task-sized commits and push each verified
 checkpoint, but accumulate implementation on the phase branch and prepare the PR at the end of

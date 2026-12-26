@@ -155,6 +155,14 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 ---
 
+### IR-199 — Redesign the public README for first-time visitors
+
+**Dependencies.** IR-029.
+
+**Scope.** Reorganize the README around the verified quickstart, current capabilities, documentation, and contribution paths.
+
+**Acceptance.** Check GitHub rendering, run the documentation checker, and preserve the verified quickstart and accurate project status.
+
 ## Phase 1 — Basic Gateway
 
 ### IR-010 — Bootstrap the Go module and repository layout

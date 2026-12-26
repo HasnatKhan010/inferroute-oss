@@ -422,6 +422,16 @@ specific test rejecting a missing server readiness dependency. Run Linux race te
 **Acceptance.** Missing readiness returns 503 without a panic; normal initialization/drain and
 required server validation still pass; PR checks are green.
 
+### IR-029 — Verify and document the public contributor quickstart
+
+**Dependencies.** IR-019, IR-021.
+
+**Scope.** Replace stale README startup instructions with a local smoke test and direct
+prospective contributors to the existing task tracker and issue templates.
+
+**Acceptance.** From a fresh clone, verify HTTP 200 and expected response bodies on
+`/ready` and `/v1/models`. Run the documentation checker and verify the diff.
+
 ## Phase 2 — Provider Abstraction
 
 ### IR-030 — Provider interfaces and normalized types

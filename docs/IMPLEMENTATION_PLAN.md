@@ -179,6 +179,10 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 **Dependencies.** IR-199. Add a short troubleshooting note for an occupied quickstart port in docs/deployment/local.md. Verify both README requests with alternate loopback ports.
 
+### IR-204 — Illustrate the gateway quickstart and contributor paths
+
+**Dependencies.** IR-200. Add an accessible banner, a request flow diagram and links to beginner tasks. Preserve quickstart commands and anchors. Check GitHub rendering, SVG markup and documentation links.
+
 ## Phase 1 — Basic Gateway
 
 ### IR-010 — Bootstrap the Go module and repository layout

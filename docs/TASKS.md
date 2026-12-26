@@ -52,6 +52,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-201 | 0 | Document the minimum Go version in the README quickstart | PLANNED | IR-199 | Match go.mod and verify startup |
 | IR-202 | 0 | Add a sample readiness response to the README | PLANNED | IR-199 | Compare with live /ready JSON |
 | IR-203 | 0 | Document a quickstart port conflict workaround | PLANNED | IR-199 | Verify both endpoints on alternate ports |
+| IR-204 | 0 | Illustrate the gateway quickstart and contributor paths | DONE | IR-200 | SVG parsed, GitHub Markdown contains banner, diagram block and issue links. Documentation checker passed. |
 
 ## Phase 1 — Basic Gateway
 

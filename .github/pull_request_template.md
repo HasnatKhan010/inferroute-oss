@@ -31,6 +31,4 @@
 
 ### Owner review
 
-<!-- Hasnat Khan reviews the diff and evidence in the solo contributor workflow.
-Do not claim independent approval. Keep commits attributed to the owner without bot co-authors.
-State any unavailable gate explicitly instead of marking it passed. -->
+<!-- The maintainer reviews the diff and verification evidence. Preserve contributor attribution and state any unavailable checks. -->

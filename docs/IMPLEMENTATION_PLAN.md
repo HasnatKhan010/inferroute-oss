@@ -163,6 +163,22 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 **Acceptance.** Check GitHub rendering, run the documentation checker, and preserve the verified quickstart and accurate project status.
 
+### IR-200 — Community onboarding
+
+**Dependencies.** IR-199. Add contributor, conduct and private reporting guidance. Update owner review rules for forks. Verify documentation links and private reporting availability.
+
+### IR-201 — Quickstart prerequisites
+
+**Dependencies.** IR-199. Update the README prerequisite line to match the Go directive in go.mod. Run startup with a supported Go version and report the tested version and readiness response.
+
+### IR-202 — Readiness example
+
+**Dependencies.** IR-199. Add one concise JSON example beside the README readiness check. Compare it with a running gateway and check Markdown rendering.
+
+### IR-203 — Port conflicts
+
+**Dependencies.** IR-199. Add a short troubleshooting note for an occupied quickstart port in docs/deployment/local.md. Verify both README requests with alternate loopback ports.
+
 ## Phase 1 — Basic Gateway
 
 ### IR-010 — Bootstrap the Go module and repository layout

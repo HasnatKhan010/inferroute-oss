@@ -205,6 +205,10 @@ real alternative.
 |---|----------|--------|----------------------|
 | D-88 | The shared contract package owns a fixed scenario catalogue and all assertions; each adapter supplies only a factory that loads its recorded fixture and exposes normalized wire observations. Phase 2 and Phase 9 streaming cases are separate mandatory groups activated by their owning phases, never per-adapter exemptions | Vendor wire shapes differ, but expected normalized behavior must not. A phase gate keeps the already-documented streaming deferral explicit while preventing adapters from selecting easier cases | Adapter-owned assertions, optional case lists, reflection over vendor JSON, or requiring unimplemented streaming behavior in Phase 2 |
 
+### 2.18 External contributions (IR-200)
+
+D-89 supersedes D-61 for public development. Contributors use their own Git identity and submit changes through forks. The owner reviews changes and merges after checks pass. This preserves authorship as participation expands beyond the original solo workflow.
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

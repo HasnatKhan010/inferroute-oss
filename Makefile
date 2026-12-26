@@ -9,7 +9,7 @@
 
 # Pinned deliberately. A floating linter version turns an unrelated commit red the day the
 # linter adds a check — docs/operations/troubleshooting.md calls this out as version drift.
-GOLANGCI_LINT_VERSION := v2.13.2
+GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION := v1.7.0
 GITLEAKS_VERSION := v8.30.1
 

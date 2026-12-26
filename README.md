@@ -150,7 +150,24 @@ Why each of these, and what was rejected: [docs/adr/](docs/adr/).
 
 ## Running it
 
-There is no service to run yet. What you can run is the build, the tests, and the layering check:
+With Go installed, start the gateway locally without provider credentials:
+
+```sh
+go run ./cmd/gateway -http-addr=127.0.0.1:18080 -metrics-addr=127.0.0.1:19464
+```
+
+In a second terminal, check readiness and the static model catalogue:
+
+```sh
+curl -i http://127.0.0.1:18080/ready
+curl -i http://127.0.0.1:18080/v1/models
+```
+
+On Windows, use `curl.exe`. Both endpoints should return HTTP 200.
+Readiness reports `config` and `registry` as `ok`, and the catalogue lists `ir-chat-large`.
+Use Ctrl+C to stop the gateway.
+
+With Make installed, these commands build and check the project:
 
 ```bash
 make            # list the targets
@@ -161,9 +178,6 @@ make cover      # coverage profile, printed total, and coverage.html
 make docs-check # documentation: relative links, anchors, task IDs, test-matrix IDs
 make security   # pinned vulnerability and Git-history secret scans
 ```
-
-`make run` starts the gateway from source and **exits 1**, by design, until the HTTP listeners land
-(IR-013).
 
 `-race` requires cgo and therefore a C compiler; on Windows that means installing MinGW-w64. Full
 setup, including the versions verified on the reference machine, is in
@@ -241,6 +255,9 @@ and pushed individually; see [the contribution workflow](docs/DEVELOPMENT_WORKFL
 Read [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) before making any change. In short: find your
 task ID in [docs/TASKS.md](docs/TASKS.md), search the repository before creating anything, stay in
 scope, verify by running it, and update the documentation in the same change.
+
+If you find a problem while trying the quickstart, use the
+[bug report template](.github/ISSUE_TEMPLATE/bug_report.md) to describe what you ran and observed.
 
 Two rules carry most of the weight:
 

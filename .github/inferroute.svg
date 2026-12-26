@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title">
+  <title id="title">InferRoute — an inference gateway built in Go</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#284354"/>
+    </pattern>
+    <linearGradient id="bg"><stop stop-color="#09131f"/><stop offset="1" stop-color="#102638"/></linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <rect x="600" width="600" height="320" rx="20" fill="url(#grid)"/>
+  <g font-family="Verdana, DejaVu Sans, sans-serif">
+    <text x="60" y="164" font-size="92" font-weight="bold" letter-spacing="-5" fill="#f4faff">Infer<tspan fill="#59e4be">Route</tspan></text>
+    <text x="66" y="222" font-size="27" fill="#c5d8e6">An inference gateway built in Go</text>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-width="6">
+    <path d="M800 160H1100 M800 160C950 160 905 256 1020 256H1100" stroke="#64859e"/>
+    <path d="M650 160H800C950 160 905 64 1020 64H1100" stroke="#59e4be"/>
+  </g>
+  <g fill="#102638" stroke-width="6" stroke="#64859e">
+    <circle cx="1100" cy="160" r="14"/><circle cx="1100" cy="256" r="14"/>
+    <g stroke="#59e4be"><circle cx="650" cy="160" r="14"/><circle cx="800" cy="160" r="30"/><circle cx="1100" cy="64" r="14" fill="#59e4be"/></g>
+  </g>
+  <circle cx="800" cy="160" r="10" fill="#59e4be"/>
+</svg>

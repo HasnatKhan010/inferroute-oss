@@ -1,24 +1,35 @@
-# InferRoute
+<p align="center">
+  <img src=".github/inferroute.svg" width="100%" alt="InferRoute — an inference gateway built in Go">
+</p>
 
-**An OpenAI-compatible inference gateway and model router, built in Go.**
+<p align="center">
+  <a href="https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/security.yml"><img alt="Security checks" src="https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/security.yml/badge.svg?branch=main"></a>
+  <a href="go.mod"><img alt="Go module" src="https://img.shields.io/github/go-mod/go-version/HasnatKhan010/inferroute-oss?logo=go&amp;logoColor=white"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache_2.0-547896"></a>
+</p>
 
-[![CI](https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/ci.yml)
-[![Security checks](https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/HasnatKhan010/inferroute-oss/actions/workflows/security.yml)
+<p align="center">
+  <a href="#running-it"><strong>Quickstart</strong></a> ·
+  <a href="#request-flow">Request flow</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="#contributing"><strong>Contribute</strong></a>
+</p>
 
-[Quickstart](#running-it) · [What works today](#what-works-today) · [Roadmap](docs/ROADMAP.md) · [Contributing](#contributing)
+**InferRoute** gives developers an OpenAI-compatible API to explore model discovery, request
+validation, and failure handling locally. The goal is to let applications keep the same model
+name while the gateway selects a provider based on cost, latency, and availability.
 
-InferRoute is designed to give applications one API endpoint while the gateway decides which model
-and provider should handle a request. The project focuses on explainable routing, predictable failure
-handling, and per-request cost visibility.
-
-> [!NOTE]
-> **Early development.** You can run the gateway locally, inspect its model catalogue, and test
-> request validation. Valid chat requests return `503 no_provider_available` until a live
-> provider is wired into the request path.
+> [!IMPORTANT]
+> **Early development.** You can test the HTTP gateway today. Live inference is still in progress.
+> A valid chat request returns `503 no_provider_available`.
 
 ## Running it
 
-Install Go and Git. This quickstart needs no provider credentials or external services.
+Install Go and Git. You can run these checks without an API key or GPU.
+
+**1. Start the gateway**
 
 ```sh
 git clone https://github.com/HasnatKhan010/inferroute-oss.git
@@ -26,7 +37,7 @@ cd inferroute-oss
 go run ./cmd/gateway -http-addr=127.0.0.1:18080 -metrics-addr=127.0.0.1:19464
 ```
 
-In a second terminal:
+**2. Check the gateway from a second terminal**
 
 ```sh
 curl -i http://127.0.0.1:18080/ready
@@ -36,6 +47,53 @@ curl -i http://127.0.0.1:18080/v1/models
 Use `curl.exe` on Windows. Both requests return HTTP 200. Readiness reports `config` and
 `registry` as `ok`, and the static model catalogue lists `ir-chat-large`. Use Ctrl+C to stop
 the gateway.
+
+## Request flow
+
+The quickstart opens two listeners on your machine. Your client uses port `18080`.
+Process metrics are available separately at `http://127.0.0.1:19464/metrics`.
+
+```mermaid
+flowchart LR
+    A["Client"] --> B["Gateway · 18080"]
+    B --> C["GET /ready"]
+    B --> D["GET /v1/models"]
+    B --> E["POST /v1/chat/completions"]
+    C --> F["Config + registry checks"]
+    D --> G["Static model catalogue"]
+    E --> H["Request validation"]
+    H -->|Valid| I["503 · no provider"]
+    H -->|Invalid| J["Structured API error"]
+    classDef entry fill:#102638,color:#fff,stroke:#59e4be
+    classDef result fill:#d5f8ee,color:#102638,stroke:#35967d
+    class B entry
+    class F,G result
+```
+
+### Why can readiness pass while chat returns 503?
+
+Readiness checks configuration and the model registry. The catalogue can list
+`ir-chat-large` before a provider can serve it. This lets you test how a client handles
+an unavailable model without sending a prompt upstream.
+
+<details>
+<summary><strong>Inspect the model catalogue response</strong></summary>
+
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "ir-chat-large",
+      "object": "model",
+      "created": 1772582400,
+      "owned_by": "inferroute"
+    }
+  ]
+}
+```
+
+</details>
 
 ## What works today
 
@@ -65,6 +123,15 @@ usage and cost tracking, and streaming.
 ## Contributing
 
 [Good first issues](https://github.com/HasnatKhan010/inferroute-oss/contribute) · [Contributor guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a vulnerability](SECURITY.md)
+
+**New here?** Try one of these tasks. Check the issue status and comment before starting.
+
+| If you have… | Start here |
+| --- | --- |
+| A Linux or macOS machine | [Test the quickstart and share your results](https://github.com/HasnatKhan010/inferroute-oss/issues/4) |
+| An eye for setup details | [Clarify the Go prerequisite](https://github.com/HasnatKhan010/inferroute-oss/issues/6) |
+| A working local gateway | [Document a healthy readiness response](https://github.com/HasnatKhan010/inferroute-oss/issues/7) |
+| Experience with local networking | [Explain how to handle a busy port](https://github.com/HasnatKhan010/inferroute-oss/issues/8) |
 
 InferRoute is maintained by [Hasnat Khan](https://github.com/HasnatKhan010).
 

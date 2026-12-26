@@ -147,14 +147,32 @@ not a formality.
 
 ## 10. CI pipeline
 
+IR-021 implements `build`, `lint`, `unit`, `docs-check`, `security`, and `coverage` on Ubuntu
+24.04. Primary jobs use Go 1.27.1; minimum-version build and race jobs use Go 1.26.8. Each job runs
+its Makefile target; action revisions and scanner versions are pinned. Pushes
+and pull requests receive the same checks with read-only permissions. The security workflow also
+runs `govulncheck` on Windows Server 2025 so Windows-only dependency paths are scanned natively.
+Other rows below remain phase-specific planned jobs. In particular, container image scanning
+starts when there is a container image; it is not claimed by the current security job.
+
+`make cover` also runs `make coverage-check`, which reads the statement counts in `coverage.out`:
+80% overall and 90% for each package under `router`, `reliability`, `provider`, `auth`, and `usage`.
+The checker fails on empty or malformed profiles, and uses unrounded counts at threshold boundaries.
+Coverage artifacts are retained for 14 days. Test bodies remain network-independent; installing
+tools and querying the vulnerability database are explicit CI setup/security operations.
+
 | Job | Runs | Blocking |
 |-----|------|----------|
 | `build` | `go build ./...` (+ `web` build from Phase 11) | yes |
-| `lint` | `golangci-lint run`, `gofumpt -l`, `go vet` | yes |
+| `lint` | `golangci-lint run` (one command: the linters, the `govet` checks, and the `gofumpt` check) | yes |
 | `unit` | `go test -race -short ./...` | yes |
+| `minimum-build` / `minimum-unit` | Build and race tests on Go 1.26.8 | yes |
+| `docs-check` | `make docs-check` | yes |
 | `integration` | `go test -race -tags=integration ./test/...` with Postgres + Redis services | yes |
 | `sdk-compat` | Official OpenAI SDK scripts against a running gateway (Phase 2+) | yes |
 | `security` | `govulncheck`, `gitleaks`, Trivy image scan | yes (high/critical) |
+| `windows-vulnerability` | Native Windows `govulncheck` | yes |
+| `windows-unit` | Native Windows race tests plus raw TCP/curl loopback probes | yes |
 | `migrations` | Fresh migrate + upgrade-from-previous-release | yes (Phase 7+) |
 | `coverage` | Report + per-package thresholds | yes (thresholds), advisory otherwise |
 | `load-smoke` | Short k6 smoke (1 min) | advisory (Phase 12+) |
@@ -166,24 +184,46 @@ flaky test destroys trust in the whole suite, and then nobody reads failures.
 ## 11. Local commands
 
 ```bash
-make test              # unit, short, race
+make test              # unit, short, race, order shuffled
 ```
 
 ```bash
-make test-integration  # brings up Postgres + Redis, runs tagged tests
+make lint              # golangci-lint run: linters + govet checks + gofumpt check
 ```
 
 ```bash
-make test-all          # everything except load
+make cover             # coverage profile, printed total, and coverage.html
 ```
 
 ```bash
-make lint              # golangci-lint + gofumpt check + go vet
+make docs-check        # documentation: links, IDs, and repeated contract values
+```
+
+`make docs-check` validates relative inline Markdown links and heading anchors across repository
+Markdown files (excluding generated, dependency, and fixture directories). It cross-checks task
+definitions between the plan and status tables, and checks test IDs such as `A-01` in the plan's
+Tests fields and the status table's Verification column against
+[testing/test-matrix.md](testing/test-matrix.md), including every member of a test ID range. It also
+checks explicit contract references against [CONTRACTS.md](CONTRACTS.md), including the visible
+value beside each marker, so implemented and planned ports, environment names, metric names, error
+codes, table names, and reliability defaults share one authority. Test prefixes come from the
+matrix; other identifier families are ignored. Reference-style links, full CommonMark parsing, and
+external URLs are not checked.
+
+`make test` and `make cover` pass `-race`, which requires cgo and therefore a C compiler
+([deployment/local.md §1](deployment/local.md)).
+
+```bash
+make test-integration  # in-process gateway suite; fakes only, no external network
 ```
 
 ```bash
-make cover             # coverage report, opens HTML
+make test-all          # unit plus in-process integration (same complete set as make test)
 ```
+
+IR-022 supplies both targets and makes the in-process integration package part of ordinary
+`make test`. Store-backed integration targets are added with the Phase 7 stores; they will use real
+PostgreSQL and Redis rather than replacing them with fakes.
 
 ## 12. Test naming and structure
 

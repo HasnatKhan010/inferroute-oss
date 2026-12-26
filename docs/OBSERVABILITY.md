@@ -57,11 +57,14 @@ lets a client poison log search for everyone.
 
 ### 2.2 Metric catalogue
 
+IR-013 currently registers only the process metrics listed at the end of this catalogue, in a private registry.
+The HTTP and downstream metric families below remain planned for their owning tasks.
+
 **HTTP / API layer** (Phase 1)
 
 | Metric | Type | Labels | Purpose |
 |--------|------|--------|---------|
-| `inferroute_http_requests_total` | counter | `route`, `method`, `status` | Traffic and error rate |
+| `inferroute_http_requests_total` | counter | `route`, `method`, `status` | Traffic and error rate <!-- contract-ref http_requests_metric=inferroute_http_requests_total --> |
 | `inferroute_http_request_duration_seconds` | histogram | `route`, `method`, `status` | End-to-end latency |
 | `inferroute_http_request_size_bytes` | histogram | `route` | Payload profile |
 | `inferroute_http_response_size_bytes` | histogram | `route` | Payload profile |
@@ -76,7 +79,7 @@ lets a client poison log search for everyone.
 | Metric | Type | Labels | Purpose |
 |--------|------|--------|---------|
 | `inferroute_gateway_overhead_seconds` | histogram | `route` | Our latency excluding upstream — the P1 objective |
-| `inferroute_requests_by_outcome_total` | counter | `model`, `outcome` | `success`, `client_error`, `no_provider`, `all_failed`, `cache_hit`, `rate_limited`, `client_disconnect`, `timeout` |
+| `inferroute_requests_by_outcome_total` | counter | `model`, `outcome` | `success`, `client_error`, `no_provider`, `internal_error`, `all_failed`, `cache_hit`, `rate_limited`, `client_disconnect`, `timeout` |
 | `inferroute_attempts_per_request` | histogram | `model` | Retry/fallback amplification |
 
 **Provider layer** (Phase 2+)
@@ -139,7 +142,7 @@ lets a client poison log search for everyone.
 | `inferroute_tokens_total` | counter | `model`, `provider`, `direction` | Token volume (`prompt`, `completion`) |
 | `inferroute_cost_usd_total` | counter | `model`, `provider` | Spend; the headline business metric |
 | `inferroute_usage_records_written_total` | counter | `result` | Writer health |
-| `inferroute_usage_dropped_total` | counter | `reason` | **Must be 0**; billing data loss |
+| `inferroute_usage_dropped_total` | counter | `reason` | **Must be 0**; billing data loss <!-- contract-ref usage_dropped_metric=inferroute_usage_dropped_total --> |
 | `inferroute_usage_buffer_depth` | gauge | — | Backpressure early warning |
 | `inferroute_pricing_missing_total` | counter | `provider`, `upstream_model` | Un-priced models producing null cost |
 | `inferroute_usage_estimated_total` | counter | `provider` | How often tokens were estimated, not reported |
@@ -224,7 +227,7 @@ answer "what happened to this request" without joining other lines:
   "cache": "miss",
   "prompt_tokens": 812,
   "completion_tokens": 240,
-  "usage_source": "provider",
+  "usage_source": "reported",
   "cost_usd": 0.00412,
   "duration_ms": 1843,
   "gateway_overhead_ms": 3,
@@ -245,10 +248,42 @@ upstream body). On multi-attempt requests, add `attempt_summary` as a compact ar
 3. Log a condition **once**, at the layer that decides the outcome. The same failure logged by
    the adapter, the router, and the handler produces three lines and a false picture of volume.
 4. Never log a secret, prompt, completion, tool payload, or raw upstream body (§0, enforced).
-5. No unbounded strings. Upstream messages are truncated to 512 bytes if logged at debug.
+5. No unbounded strings. Safe metadata strings are bounded to 512 bytes. Raw upstream messages
+   are never logged, including at debug; truncation would not make content safe.
 6. Sampling: `debug` may be sampled by request; `info` request lines are never sampled — the
    canonical line is the forensic record.
 7. Never log inside a tight loop or per-token in a stream. That is a self-inflicted outage.
+
+### 3.4 Phase 1 logging implementation
+
+IR-012 provides a logger factory with an injected writer and clock, request-scoped context
+loggers, and a once-only completion handle. Production request wiring is IR-014.
+The caller supplies an already validated/generated request ID and registry-owned metadata;
+request headers, bodies, query strings and raw provider data are never metadata sources.
+
+Canonical completions are INFO even for client 400s and even when the ordinary log threshold
+is warn/error. Unavailable usage, cost and gateway-overhead measurements are `null`.
+The handle returns an output error and does not retry or claim successful delivery.
+Phase 1 completion outcomes are `success` for statuses below 400, `client_error` for 4xx,
+`no_provider` for `no_provider_available`, and `internal_error` for other 5xx (D-74).
+
+The handler allows the §3.2 metadata names plus `span_id` and `attempt_id` from §1.
+Raw errors, arbitrary objects, unknown attribute names and unknown event messages are redacted;
+`Secret` retains its own redaction. Custom `LogValue` methods are not executed, because a
+serializer could turn an object into sensitive text. Bound and grouped attributes pass through
+the same handler.
+Safe strings are limited to 512 bytes. This is defense against accidental logging, not permission
+to put sensitive text in a field whose name describes safe metadata. Only the fixed safe
+`error_message` text `request failed` is currently emitted; the underlying cause is never logged.
+
+Initial stable event messages: `request completed`, `gateway starting`, `gateway ready`,
+`gateway stopping`, `gateway stopped`, `shutdown deadline exceeded`, `panic recovered`,
+`shutdown flush failed`, `HTTP server error`, `TLS termination not acknowledged`.
+IR-013 emits lifecycle events, forced-close/flush errors, sanitized HTTP server diagnostics and
+the production TLS-termination warning. `public_addr` and `internal_addr` contain bound socket
+addresses at startup; `listener` is the fixed value `public` or `internal`. Raw stdlib diagnostics
+are discarded because panic text can expose content. Recovery emitters remain IR-014. New
+metadata/event names require documentation in their owning task.
 
 ## 4. Tracing
 
@@ -352,9 +387,9 @@ noise**, and noise gets muted, which is how real alerts get missed.
 | `/health` | The process is alive and its HTTP stack works | Only if the process is broken. Never depends on Postgres, Redis, or providers — a liveness probe that checks dependencies restarts healthy pods during a dependency outage, turning a partial outage into a total one. |
 | `/ready` | This instance should receive traffic | Config invalid, no registry snapshot loaded, or shutdown in progress. **Not** when Redis is down or a provider is unhealthy — those are `degraded`, still serving. |
 
-`/ready` returns `{"status":"ok"|"degraded", "checks":{…}}` with 200 for both, and 503 only for
-genuine unreadiness. Detail is minimal on the public listener; the internal listener may expose
-more.
+`/ready` returns `{"status":"ready"|"degraded"|"not_ready", "checks":{…}}`; ready and degraded
+return 200, and not_ready returns 503 only for genuine unreadiness. Detail is minimal on the public
+listener; the internal listener may expose more.
 
 ## 8. Cost observability
 

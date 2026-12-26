@@ -1,6 +1,6 @@
 # OpenAI Compatibility
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; strict chat request types/decoder implemented by IR-016)
 Last updated: 2026-09-01
 Related: [ADR-0002](../adr/0002-openai-compatible-api-as-the-contract.md)
 
@@ -46,7 +46,7 @@ to work by virtue of using those shapes but are not gated in CI in 1.0.
 |-----------------|-----------|-------|
 | `POST /v1/chat/completions` | **supported** | Primary surface |
 | `POST /v1/responses` | **partial** | Stateless subset, see §6 |
-| `GET /v1/models`, `GET /v1/models/{id}` | **supported** | Scoped to the calling key |
+| `GET /v1/models`, `GET /v1/models/{id}` | **supported** | Phase 1 static catalogue; per-key filtering arrives with auth in Phase 6 |
 | `POST /v1/completions` (legacy) | **not supported** — `404` | Deprecated upstream; no consumer |
 | `POST /v1/embeddings` | not supported (FUTURE) | Would need its own routing/cost model |
 | `POST /v1/images/*`, `/v1/audio/*` | not supported (FUTURE) | |

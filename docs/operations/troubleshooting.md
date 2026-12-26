@@ -1,13 +1,18 @@
 # Troubleshooting
 
 Status: **Authoritative**
-Last updated: 2026-09-01
+Last updated: 2026-09-16
 Runbook (alert response): [runbook.md](runbook.md) ·
 Local setup: [../deployment/local.md](../deployment/local.md)
 
 Symptom-first diagnosis. The runbook answers "an alert fired, what do I do"; this document
 answers "this specific thing is happening and I don't know why". Aimed at developers and
 operators, including the case where the reporter is a client with only a `request_id`.
+
+For Windows development, `An Application Control policy has blocked this file` on a newly built
+Go executable is diagnosed in [local setup §11](../deployment/local.md#11-troubleshooting-local-setup).
+Check the Code Integrity Operational log for event 3077. InferRoute's Windows reference tests run
+in CI; do not add test retries or weaken Smart App Control.
 
 ---
 
@@ -198,7 +203,7 @@ one of these:
 | `insecure provider url` | `http://` without the explicit dev flag |
 | `route references unknown provider/model` | Config typo; the path is named |
 | `duplicate model id or alias` | Two entries claim the same name |
-| `prompt logging refused in production` | `LOG_PROMPTS` without the unsafe acknowledgement |
+| `log_prompts: must be false; content logging is forbidden` | Content logging was requested; both content-logging switches must remain false |
 | `fake provider not permitted in production` | Test adapter enabled in a production build |
 | `migration version mismatch` | Binary and schema disagree — run migrations first |
 | `failed to connect to database` | DSN, network, TLS mode, or credentials |
@@ -214,7 +219,7 @@ the alternative is a silent security or correctness hole.
 | Errors spike during a rollout | A migration not backward-compatible, or draining too fast | Roll back; the expand/contract rule exists for exactly this |
 | `connection refused` from Postgres after scaling out | Connection budget exceeded | [production.md §4.3](../deployment/production.md#43-sizing-defaults) |
 | Old and new instances behave differently | Expected mid-rollout; must be *compatible*, not identical | If incompatible, the change violated the compatibility rule |
-| In-flight requests killed on deploy | Grace period shorter than request duration | Raise `INFERROUTE_SHUTDOWN_GRACE` |
+| In-flight requests killed on deploy | Grace period shorter than request duration | Raise `INFERROUTE_SHUTDOWN_TIMEOUT` |
 | Metrics disappear after deploy | Scrape target or port changed | Prometheus targets page |
 
 ## 9. Local development issues
@@ -275,3 +280,10 @@ GROUP BY 1, 2 ORDER BY 3 DESC;
 ```bash
 redis-cli --scan --pattern 'ir:cb:*' | xargs -I{} redis-cli hgetall {}
 ```
+
+## 12. Windows tests pass but Go exits with a sharing violation
+
+See the recorded [IR-023 investigation](../deployment/local.md#windows-executable-cleanup-investigation-ir-023).
+Distinguish test failures from Go failing to delete its temporary executable after tests finish.
+Retaining the work directory can isolate cleanup, but does not prove a fix. Keep the race
+detector enabled and capture the lock owner before changing settings; do not rerun until green.

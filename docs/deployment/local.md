@@ -1,7 +1,7 @@
 # Local Development Setup
 
 Status: **Authoritative** (target state; the stack lands incrementally across Phases 0–10)
-Last updated: 2026-09-01
+Last updated: 2026-09-16
 Production: [production.md](production.md) · Runbook: [../operations/runbook.md](../operations/runbook.md)
 
 Goal: **clone → `make dev` → a working gateway**, with no manual database setup and no real
@@ -13,13 +13,20 @@ provider credentials required.
 
 | Tool | Version | Required for | Verify |
 |------|---------|--------------|--------|
-| Go | ≥ 1.23 | Everything | `go version` |
+| Go | ≥ 1.26 | Everything | `go version` |
+| A C compiler | any | `go test -race` (`make test`, `make cover`) | `gcc --version` |
 | Docker + Compose v2 | recent | Postgres, Redis, observability stack | `docker compose version` |
 | Make | any | Task entry points | `make --version` |
 | Node.js | ≥ 20 | Dashboard (Phase 11+) | `node --version` |
 | `psql` | ≥ 15 | Manual inspection (optional) | `psql --version` |
 | `redis-cli` | any | Manual inspection (optional) | `redis-cli --version` |
 | k6 | ≥ 0.50 | Load testing (Phase 12+) | `k6 version` |
+
+The C compiler is not optional in practice: Go's race detector requires cgo, so without one
+`make test` fails with `-race requires cgo`. Linux and macOS have this by default. Windows does
+not — install a MinGW-w64 toolchain (for example a [winlibs](https://winlibs.com/) build) and put
+its `bin` directory on `PATH`. Verify it can **link**, not just run: `gcc --version` succeeds on a
+partially extracted toolchain, while compiling a trivial `int main(void){return 0;}` does not.
 
 ### Versions verified on the reference machine
 
@@ -28,11 +35,17 @@ Installed and verified by IR-001 on 2026-09-01 (Windows 11 Pro 26200, Git Bash):
 | Tool | Verified version | Command |
 |------|------------------|---------|
 | Go | `go1.27.0 windows/amd64` | `go version` |
+| gcc (MinGW-w64, UCRT) | `16.1.0` (winlibs `x86_64-ucrt-posix-seh r4`) | `gcc --version` |
 | Docker Engine | `29.7.2` (client and server, API 1.55, server `linux/amd64`) | `docker version` |
 | Docker Compose | `v5.4.0` | `docker compose version` |
 | Make | `GNU Make 4.4.1` | `make --version` |
 | Node.js | `v24.18.0` (npm `11.16.0`) | `node --version` |
 | git | `2.55.0.windows.3` | `git --version` |
+
+The C compiler was **not** part of the IR-001 install — the gap surfaced in IR-010, when `make test`
+failed with `-race requires cgo`. It was added then, and verified by linking a trivial C program
+rather than by reading `gcc --version`: a partially extracted MinGW passes the version check and
+then fails with `cannot find -lkernel32`.
 
 `psql`, `redis-cli`, and k6 are **not** installed. They are optional: `psql` and `redis-cli`
 are for manual inspection only (§7, §8) — the containers ship their own clients, reachable
@@ -74,7 +87,7 @@ curl -s localhost:8080/health
 ```
 
 ```bash
-curl -s localhost:8080/v1/models -H "Authorization: Bearer $INFERROUTE_DEV_KEY" | jq
+curl -s localhost:8080/v1/models | jq
 ```
 
 Until Phase 2 lands, `POST /v1/chat/completions` deliberately answers
@@ -117,7 +130,74 @@ docker compose --profile full up -d           # everything incl. web and the stu
 Precedence: **defaults → config file → environment → flags** (later wins). Secrets come only
 from the environment or `*_FILE`, never from the config file.
 
-`.env` for local work (git-ignored; `.env.example` is committed with placeholders only):
+### 4.1 Implemented runtime settings (IR-011)
+
+`gateway -check-config` validates and prints `configuration valid` without starting a listener.
+`-version` and `-help` work without reading configuration. Ordinary startup validates, then
+serves public and internal listeners. The binary does **not** auto-load `.env` files.
+Export environment variables or use a deployment tool's env-file support.
+
+`-config PATH` (or `INFERROUTE_CONFIG_FILE`) selects an optional YAML file; there is no default
+file. A supplied path must be nonempty and readable. A flag overrides the environment selector.
+YAML is a single flat mapping, at most 1 MiB. Unknown/duplicate keys, nested values, aliases,
+anchors, custom tags, nulls and multiple documents are rejected. List values are comma-separated
+strings, not YAML sequences. All supplied sources must parse; constraints apply to the final
+merged settings. Unknown flags fail; environment variables outside the table are not consumed.
+
+For each row, the environment name is `INFERROUTE_` plus the **uppercase YAML key**;
+the flag is `-` plus the key with underscores replaced by hyphens. For example,
+`log_level` → `INFERROUTE_LOG_LEVEL` → `-log-level`. Flags accept `-name=value` or
+`-name value`; booleans accept a bare flag for true and `-name=false` for false.
+Repeated flags use the last value. Positional arguments are refused.
+
+| YAML key | Default | Constraint / scope |
+|----------|---------|--------------------|
+| `env` | `development` | `development`, `test`, `production` |
+| `log_level` | `info` | `debug`, `info`, `warn`, `error` |
+| `log_format` | `json` | `json` or `text`; production requires `json` |
+| `http_addr` / `INFERROUTE_HTTP_ADDR` | `:8080` | Host/IP and numeric port 1–65535; IPv6 in brackets <!-- contract-ref http_address_env=INFERROUTE_HTTP_ADDR --> |
+| `metrics_addr` / `INFERROUTE_METRICS_ADDR` | `:9464` | Same address syntax; must differ from `http_addr`; keep private <!-- contract-ref metrics_address_env=INFERROUTE_METRICS_ADDR --> |
+| `request_timeout` | `120s` | Positive Go duration |
+| `shutdown_timeout` | `120s` | At least `request_timeout` (D-64) |
+| `max_body_bytes` | `4194304` | Positive 64-bit integer; enforcement is IR-020 |
+| `max_header_bytes` | `65536` | Positive platform integer; enforced by both HTTP servers |
+| `max_messages` | `512` | Positive platform integer; enforcement is IR-020 |
+| `max_tools` | `128` | Positive platform integer; enforcement is IR-020 |
+| `max_json_depth` | `32` | Positive platform integer; enforcement is IR-020 |
+| `trust_inbound_request_id` | `false` | Strict `true`/`false`; middleware is IR-014 |
+| `cors_allowed_origins` | empty | Exact http(s) origins, no credentials/path/query/fragment; ports 1–65535; `*` only outside production; middleware is IR-020 |
+| `enable_fake_provider` | `false` | Strict boolean; production refuses true; implementation is IR-022 |
+| `allow_insecure_provider_urls` | `false` | Strict boolean; production refuses true; URL/dial guards are IR-032/IR-036 |
+| `provider_url_allowlist` | empty | Exact hostnames or IPs, no schemes/ports/wildcards; URL enforcement is IR-036 |
+| `enable_pprof` | `false` | Strict boolean; internal listener only; production also requires acknowledgement |
+| `pprof_acknowledge_risk` | `false` | Strict boolean |
+| `assume_tls_terminated` | `false` | Strict boolean; no TLS termination implemented here |
+| `log_prompts` | `false` | Must remain false in every environment |
+| `unsafe_allow_prompt_logging` | `false` | Must remain false in every environment; no override |
+
+Example runtime file:
+
+```yaml
+env: development
+log_level: debug
+http_addr: 127.0.0.1:8080
+metrics_addr: 127.0.0.1:9464
+request_timeout: 120s
+shutdown_timeout: 120s
+```
+
+The only implemented secret inputs are `INFERROUTE_API_KEY_PEPPER` and `INFERROUTE_IP_PEPPER`,
+or their `_FILE` alternatives. They are forbidden in YAML and flags. Supplying both sources,
+an empty secret or fewer than 32 bytes fails. Production refuses case-insensitive `dev-only`
+values. Mounted secret files are capped at 4 KiB; one terminal LF or CRLF is removed, all other
+bytes are preserved. Peppers remain optional until authentication (IR-070); the required-secret
+validation hook exists now. Secret formatting, slog, JSON and text serialization redact values.
+Configuration errors name fields and constraints without echoing values or file paths.
+
+### 4.2 Planned development environment
+
+The following includes later-phase storage and provider settings, **not all supported today**.
+Use the committed `.env.example` for the implemented runtime subset:
 
 ```bash
 INFERROUTE_ENV=development
@@ -168,49 +248,87 @@ functionality — the environment guard exists to make that structurally impossi
 
 ## 6. Common commands
 
+`make` with no target prints this list from the `Makefile` itself, which is the copy to trust if
+the two ever disagree.
+
+### 6.1 Available now (IR-010)
+
 ```bash
-make dev              # full local stack + gateway with live reload
+make build            # build ./cmd/... into ./bin, stamped with version and commit
 ```
 
 ```bash
-make run              # gateway only, against already-running dependencies
+make test             # unit tests, -race -short, order shuffled
 ```
 
 ```bash
-make build            # build ./cmd/... into ./bin
+make lint             # golangci-lint run: the linters, the govet checks, and the gofumpt check
 ```
 
 ```bash
-make test             # unit tests, -race, -short
+make fmt              # apply gofumpt
 ```
 
 ```bash
-make test-integration # brings up Postgres + Redis, runs -tags=integration
+make run              # run the gateway from source
 ```
 
 ```bash
-make lint             # golangci-lint, gofumpt check, go vet
+make cover            # coverage profile, printed total, and coverage.html
 ```
 
 ```bash
-make migrate-up       # apply migrations
+make tools            # install the pinned golangci-lint into $(go env GOBIN)
 ```
 
 ```bash
-make migrate-status   # show applied and pending migrations
+make docs-check       # documentation: relative links, anchors, task IDs, test-matrix IDs
+make security         # pinned govulncheck and Git-history Gitleaks scans
+make coverage-check   # enforce floors on an existing coverage.out (also part of make cover)
 ```
 
 ```bash
-make seed             # dev user, key, provider, model, routes
+make clean            # remove ./bin and the coverage artifacts
 ```
 
-```bash
-make db-reset         # drop, recreate, migrate, seed (destructive, local only)
-```
+Two notes on these:
 
-```bash
-make docs-check       # link check + verify docs/TASKS.md ID uniqueness
-```
+- `make run` serves public `:8080` and internal `:9464`. The static model registry makes `/ready`
+  return 200; `/health`, `/v1/models`, and the honest chat-completions stub are available. Internal `/metrics` exposes process metrics;
+  `/debug/pprof/` requires `enable_pprof`. Public metrics/profiling paths return 404.
+- Both listeners allow 5 s for headers, 60 s for idle connections, and `request_timeout` for
+  reads/writes. SIGINT/SIGTERM first fail readiness, then drain both listeners and flush within
+  one `shutdown_timeout` budget. Deadline expiry closes connections and exits 1; clean drain
+  exits 0. The Linux subprocess test exercises actual SIGTERM; Windows transport tests inject
+  cancellation because Windows does not implement Unix SIGTERM delivery.
+- `make lint` is one command on purpose. `golangci-lint run` includes the `govet` checks and
+  reports the enabled formatter's findings, so a separate `go vet` or `gofumpt -l` step would be a
+  second way to run the same check — and the two would eventually disagree about the version.
+- `make cover` writes `coverage.html` rather than opening a browser, so it behaves identically on
+  a developer machine and in CI.
+- `make docs-check` runs `go run ./tools/docscheck`, so the pinned Go toolchain is its only
+  prerequisite and there is no stale binary in `./bin` to explain away when it disagrees with the
+  tree. It reads repository Markdown except generated, dependency, and fixture directories, and fails on
+  a broken relative link, a link to a heading that does not exist, a duplicate or orphaned `IR-###`,
+  a dependency on an `IR-###` that no row defines, or a test ID in plan Tests fields or status
+  Verification cells missing from [../testing/test-matrix.md](../testing/test-matrix.md).
+  The supported syntax and limitations are in [../TESTING_STRATEGY.md](../TESTING_STRATEGY.md).
+
+### 6.2 Arrive with the task that needs them
+
+These are specified, not yet written. The owning task adds the target and updates this list in the
+same change.
+
+| Command | Purpose | Task |
+|---------|---------|------|
+| `make test-integration` | runs the in-process gateway suite with test fakes and no external network | IR-022 |
+| `make test-all` | runs the complete unit and in-process integration suite | IR-022 |
+| `make migrate-up` | apply migrations | IR-080 |
+| `make migrate-status` | show applied and pending migrations | IR-080 |
+| `make migrate-new name=…` | scaffold a new migration pair | IR-080 |
+| `make dev` | full local stack + gateway with live reload | IR-089 |
+| `make seed` | dev user, key, provider, model, routes | IR-089 |
+| `make db-reset` | drop, recreate, migrate, seed (destructive, local only) | IR-089 |
 
 ## 7. Database work
 
@@ -302,7 +420,68 @@ go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
 | Integration tests fail with "database does not exist" | Dependencies not running | `make test-integration` (it manages them) |
 | Slow first request after startup | Cold connection pools and registry load | Expected; `/ready` reports when warm |
 | `go`/`docker`/`make: command not found` right after installing them | The shell was open before the installer appended to `PATH` | Open a new shell. See the note in §1 |
+| `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1` | No C compiler on `PATH` | Install a MinGW-w64 toolchain and add its `bin` to `PATH` (§1). If `gcc --version` works but `gcc` cannot link (`cannot find -lkernel32`), the extraction was incomplete — re-extract |
+| `An Application Control policy has blocked this file` for `go-build…\<pkg>.test.exe` | **Windows 11 with Smart App Control enforced.** Code Integrity rejects each new unsigned Go executable by design | Keep Smart App Control enabled. Run tests in Linux locally and use the native Windows CI gate; see below |
+| `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** The earlier sharing violation was superseded before its lock owner was captured (KI-008) | Do not add retries or scanner exclusions. Check Code Integrity event 3077 first; use the native Windows CI gate |
 | Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
+
+### Windows executable cleanup investigation (IR-023)
+
+On 2026-09-02, ordinary `make test` printed `ok` for both tested packages, then exited 2
+because Go could not delete `docscheck.test.exe`. A targeted run without `-race` also hit
+this cleanup error, so the race detector is not a necessary trigger.
+
+`GOFLAGS=-work make test cover lint build` passed with race detection still enabled.
+Go printed its `WORK` directories and retained them, isolating deletion as the failing step.
+This flag is for diagnosis only: it leaves build artifacts behind, and is not set in the
+Makefile, the persistent environment, or CI. The successful diagnostic run does not satisfy
+IR-023's requirement for 20 consecutive ordinary `make test` runs.
+
+The installed Go 1.27.0 source in `src/cmd/internal/robustio/` already retries Windows sharing
+violations for up to two seconds. Adding another test retry loop would hide failures.
+
+On 2026-09-16, the current failure became deterministic and named its source. Code Integrity
+events 3033 and 3077 record Go and PowerShell attempting to launch freshly linked test/tool
+executables that fail the enterprise signing level under policy
+`{0283ac0f-fff1-49ae-ada1-8a933130cad6}`. Microsoft identifies that policy as
+`VerifiedAndReputableDesktop`, the Smart App Control enforcement policy. The registry reports
+`VerifiedAndReputablePolicyState = 1`; the generated executables report `NotSigned`.
+
+This is not a Defender or Avast exclusion problem. Smart App Control blocks unknown unsigned
+code and has no per-file development exception. Turning it off through Settings is a one-way
+security change, so the reference machine keeps it enabled. Native Windows race verification runs
+on the clean Windows Server 2025 CI reference; local testing uses Linux. No antivirus exclusion,
+retry, persistent `GOFLAGS=-work`, or security-setting change is part of the fix.
+
+### Windows loopback investigation (IR-026)
+
+On 2026-09-03, focused `go test -work -race -v -timeout 45s ./internal/api` passed, while
+full-suite and `GOFLAGS="-work -p=1" make test` runs timed out on localhost HTTP requests.
+Handler-entry checks now report the actual client error instead of waiting indefinitely.
+This is KI-010, separate from temporary-file cleanup. Linux CI on the same code passes
+unit/race tests, real SIGTERM subprocess tests and coverage (API 92.0%, overall 93.3%).
+
+Avast `detections.log` records analysis of `bin/gateway.exe` at 08:44:47 UTC, and
+`StreamFilter.log` records inspection of the oversized-header test at 08:47:13 UTC.
+These establish scanner involvement, not the cause of the stall. No scanner settings changed.
+The real Windows gateway's `/ready`, `/metrics` and opt-in profiling were verified after startup.
+
+On 2026-09-17, the Smart App Control-approved gateway binary completed 100 raw `TcpClient`
+HTTP exchanges and 100 independent `curl` requests against `/health`; every request returned
+`HTTP/1.1 200 OK`/status 200. The Windows Server 2025 reference also completed 20 consecutive full
+race suites in [CI run 35135835056](https://github.com/HasnatKhan010/inferroute/actions/runs/35135835056).
+Together these isolate the historical stalls to the original workstation enforcement environment,
+not the listener, HTTP stack, or test concurrency. The permanent Windows gate runs
+`tools/diagnostics/windows-loopback.ps1` after the full race suite and build. It uses both raw TCP
+and `curl`, performs no request retry, and fails on the first missing or non-200 response.
+
+Local Linux verification used `golang:1.27.0-bookworm` (image digest
+`sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452`), a read-only source
+mount copied into the container, and the existing Go download cache as a read-only file proxy.
+The container's HTTPS certificate verification failed, so dependencies came from that verified
+cache with Go checksum checks preserved and container networking disabled. `make test cover
+build docs-check` passed; the built binary returned the expected 503/200/404 responses and
+exited 0 after SIGTERM. The signal test also proved held-response completion and forced closure.
 
 Deeper problems: [../operations/troubleshooting.md](../operations/troubleshooting.md).
 

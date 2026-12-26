@@ -51,9 +51,9 @@ coverage, IDE), `.gitattributes` (LF normalization — the authoring machine is 
 **Dependencies.** IR-001.
 **Files.** `.gitignore`, `.gitattributes`, `LICENSE`, `CODEOWNERS`,
 `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`.
-**Notes.** `H:\InferRoute` is currently not a git repository, so nothing is under version
-control. Commit the existing documentation set as the first commit. `.gitignore` must exclude
-`.env` before any credential ever exists locally.
+**Notes.** `H:\InferRoute` was not a git repository when this task was written, so nothing was
+under version control. Commit the existing documentation set as the first commit. `.gitignore`
+must exclude `.env` before any credential ever exists locally.
 **Tests.** None.
 **Acceptance.** `git status` is clean after the initial commit; `git check-ignore -v .env`
 confirms exclusion; CRLF/LF handling verified on the Windows checkout.
@@ -76,9 +76,14 @@ reader can answer the six questions in `ROADMAP.md` Phase 0 acceptance from the 
 missing task IDs across `IMPLEMENTATION_PLAN.md`/`TASKS.md`, a `TASKS.md` row with no plan
 entry, and test-matrix IDs referenced but absent.
 **Dependencies.** IR-001, IR-003.
-**Files.** `Makefile`, `tools/docscheck/` (small Go program — no new dependency).
+**Files.** `Makefile`, `tools/docscheck/` (small Go program — no new dependency),
+`.gitleaks.toml` (exact existing example allowance needed by the security verification gate,
+recorded in D-60; no scanner rule disabled).
 **Notes.** Cheap to build, and it prevents exactly the drift that makes documentation
-untrustworthy. Wire it into CI in IR-021.
+untrustworthy. Wire it into CI in IR-021. Phase 11–15 tasks (IR-120–IR-160) are represented as
+table rows in the coarse section below, **not** as `### IR-###` headings — that is deliberate
+(D-03). The checker must accept both forms; treating the missing heading as an error would push
+whoever sees the failure into inventing granular entries the project has decided not to have yet.
 **Tests.** Unit tests for the checker using fixture docs (a broken link and a duplicate ID must
 both fail).
 **Acceptance.** `make docs-check` passes on the current tree and fails on a deliberately
@@ -140,11 +145,13 @@ names who runs it and how failure is detected.
 subject + `IR-###` reference), PR checklist mirroring the Definition of Done, review
 expectations.
 **Dependencies.** IR-002, IR-003.
-**Files.** `docs/DEVELOPMENT_WORKFLOW.md`, `.github/pull_request_template.md`.
+**Files.** `docs/DEVELOPMENT_WORKFLOW.md`, `.github/pull_request_template.md`, `CODEOWNERS`,
+`README.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`.
 **Notes.** The checklist must be short enough to be used honestly. A 30-item checklist gets
 tick-boxed without reading.
 **Acceptance.** The PR template contains the Definition-of-Done items; the workflow document
-states the branch/commit conventions.
+states the branch/commit conventions. Ownership uses the authenticated project owner's handle;
+the solo contributor and per-task push workflow follows the owner's 2026-09-02 instruction.
 
 ---
 
@@ -169,11 +176,20 @@ architecture is enforced by tooling rather than by memory.
 errors that name the field and the constraint. All `INFERROUTE_*` names exactly as documented.
 **Dependencies.** IR-010.
 **Files.** `internal/config/{config.go,load.go,validate.go,secret.go}`,
-`internal/config/testdata/`, `.env.example`.
+`internal/config/testdata/`, `.env.example`, `cmd/gateway/main.go` and corresponding tests.
 **Notes.** Secrets live in `Secret` types that redact in `String()`, `LogValue()`, and
 `MarshalJSON` — redaction belongs to the type, because call-site redaction is forgotten exactly
-once and that is enough. Only this package reads `os.Getenv`. Production-only refusals
-(`LOG_PROMPTS`, fake provider, insecure URLs, CORS `*`, dev pepper) live here.
+once and that is enough. Only this package reads environment configuration. Production-only
+refusals (fake provider, insecure URLs, CORS `*`, dev pepper) live here; content logging is
+refused in every environment (D-65).
+**Implementation plan (2026-09-03).** Add the typed Phase 1 runtime settings and a single
+field catalogue shared by YAML, environment and CLI parsing. Bound file reads, reject unknown
+and duplicate YAML fields, accept secrets only from environment or mounted files, and never
+echo raw input in errors. Wire `-check-config` into the real binary while preserving `-version`
+and the explicit no-listener failure. Test precedence, every field's invalid values, production
+refusals, secret formatting and input/read failures. Document the supported settings in the
+local deployment guide. Provider construction, registry definitions, storage, authentication,
+logging handlers and serving stay with their existing tasks.
 **Tests.** L-01, L-02, L-03 (pepper cases land with IR-070; the validation hook exists now).
 **Acceptance.** Defaults boot; every invalid value produces a precise error; a `Secret` printed
 via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.
@@ -183,6 +199,13 @@ via `%v`, `%s`, `slog`, and `json.Marshal` yields `[REDACTED]` in all four.
 the canonical request-completion line, and the redaction handler.
 **Dependencies.** IR-011.
 **Files.** `internal/observability/{log.go,redact.go}`.
+**Implementation plan (2026-09-03).** Add a logger factory using the validated level/format,
+injected output and clock function; a request-scoped context logger; and an idempotent request
+completion record with the documented schema. The handler redacts unknown messages/attributes,
+raw errors and arbitrary objects, including bound and grouped attributes. Verify one completion
+record through an actual local HTTP test fixture, including a client 400 and canary headers/body,
+and test concurrency, output failure, level filtering and serialization. Production listener
+wiring and request-ID generation remain IR-013/IR-014; metrics/tracing remain their own tasks.
 **Notes.** One log line per request at `info`, emitted at completion, with the exact field set
 in `OBSERVABILITY.md §3.2`. A client `400` is `info`, not `error` — mislabeled severity trains
 operators to ignore errors. The canary redaction test (K-06) starts here and grows with each
@@ -196,6 +219,14 @@ secret injected into headers and body appears in no log output.
 limits, signal handling, ordered drain.
 **Dependencies.** IR-011, IR-012.
 **Files.** `cmd/gateway/main.go`, `internal/api/server.go`, `internal/api/router.go`.
+**Implementation plan.** Reuse config/logging; bind both listeners before serving, add an
+isolated process-metrics registry and opt-in internal pprof, a shared readiness drain gate,
+and bounded shutdown with an injectable final flush hook. Wire SIGINT/SIGTERM in the binary.
+Add deterministic drain/failure tests and a Linux subprocess SIGTERM test; verify real ports,
+headers, metrics and profiling exposure. Supporting files are `internal/observability/metrics.go`,
+`readiness.go`, `serverlog.go` and corresponding tests. `/ready` exposes the bootstrap gate now
+(false until IR-018 supplies application readiness); `/health`, API handlers, correlation/recovery,
+application request limits and dependency readiness remain their existing tasks.
 **Notes.** Drain order matters: `/ready` flips to 503 **first** so the load balancer stops
 sending work, then connections drain, then buffers flush. `/metrics` and `pprof` bind to the
 internal listener only — never the public one.
@@ -296,7 +327,8 @@ security headers are present; CORS emits nothing by default.
 **Description.** Jobs: `build`, `lint`, `unit` (`-race`), `security` (`govulncheck`,
 `gitleaks`), `docs-check`, `coverage`. Integration and SDK jobs are added by their phases.
 **Dependencies.** IR-010, IR-004.
-**Files.** `.github/workflows/ci.yml`, `.github/workflows/security.yml`.
+**Files.** `.github/workflows/ci.yml`, `.github/workflows/security.yml`, `Makefile`,
+`tools/covercheck/` (enforce the existing coverage floors), verification documentation.
 **Notes.** CI must run the same commands as the Makefile so "green locally, red in CI" can only
 mean an environment difference — never a lint-config difference. Pin action versions by SHA.
 **Tests.** The workflow itself, verified on a branch.
@@ -318,7 +350,77 @@ fake provider cannot be enabled in production.
 **Acceptance.** `make test` runs the integration suite in-process with no network; a production
 config enabling the fake provider fails startup.
 
+### IR-023 — Deterministic `-race` test runs on Windows
+**Description.** Remove the intermittent failure recorded as KI-008: with `-race`, roughly one
+run in four exits 1 *after* every test has reported `ok`, with
+`go: unlinkat …\<pkg>.test.exe: The process cannot access the file because it is being used by
+another process`.
+**Dependencies.** IR-010.
+**Files.** `docs/deployment/local.md`, `docs/operations/troubleshooting.md`, and — only if the
+cause is ours rather than the toolchain's — the `Makefile`.
+**Notes.** Diagnose before changing anything. The candidates are a virus scanner holding a handle
+on a freshly linked `.test.exe`, `GOTMPDIR` on a volume that releases handles late, and the build
+cache. A retry loop around `go test` is explicitly **not** the fix: it would hide the first real
+failure that follows, which is the same defect class as a green CI run that tested nothing.
+The local reference later entered Smart App Control enforcement, which intentionally blocks every
+new unsigned Go test executable and cannot be fixed with a per-file exception. D-85 therefore uses
+the clean Windows Server 2025 CI runner as the native Windows reference without disabling the
+workstation's protection.
+**Tests.** None to add — this is a toolchain defect, not a behavior of ours. The evidence is the
+repeated run in the acceptance criterion.
+**Acceptance.** 20 consecutive `make test` runs exit 0 on the Windows CI reference, the ordinary
+native Windows gate remains enabled, and the local Smart App Control cause and secure development
+path are recorded in `deployment/local.md §11`.
+
+### IR-024 — Cross-document contract value consistency
+**Description.** Extend the documentation checker to detect conflicting documented ports,
+environment variable names, metric names, error codes, and reliability defaults (KI-005).
+**Dependencies.** IR-004.
+**Files.** `tools/docscheck/`, the affected contract documents.
+**Notes.** Define authoritative value locations before implementing comparisons. IR-004 checks
+links and identifiers only; it must not claim to validate repeated contract values.
+**Tests.** Fixtures with a conflicting value fail; consistent values and explicitly planned
+features pass without requiring implementation.
+**Acceptance.** `make docs-check` detects a deliberately conflicting port and reliability default,
+with a diagnostic naming both the authoritative value and the conflicting document.
+
 ---
+
+### IR-025 — Resolve Windows dependency advisory and Go minimum compatibility
+**Description.** Resolve KI-009 without silently breaking the Go 1.23 contract. The Prometheus
+Windows process collector imports x/sys v0.35.0; GO-2026-5024 affects a symbol not called by this
+application. The fixed v0.44.0 requires Go 1.25.
+**Dependencies.** IR-013.
+**Files.** `go.mod`, `go.sum`, `docs/DECISIONS.md`, supported-toolchain documentation and KI-009.
+**Notes.** Decide a compatible dependency update or explicitly revise the supported minimum
+before changing it. Do not suppress `govulncheck` or hand-copy an unmaintained dependency fork.
+**Tests.** Windows/Linux vulnerability scans, build and race tests on the supported toolchains.
+**Acceptance.** Advisory removed from the dependency graph, support contract documented and
+minimum-version build verified. Source: [Go advisory](https://pkg.go.dev/vuln/GO-2026-5024).
+
+### IR-026 — Diagnose Windows loopback test timeouts
+**Description.** Isolate KI-010: focused HTTP tests pass but native full-suite runs intermittently
+time out before handler entry, including with serialized package execution. This differs from
+IR-023's executable-cleanup failure.
+**Dependencies.** IR-013.
+**Files.** `docs/deployment/local.md`, diagnostic fixtures only if needed after isolation.
+**Notes.** Avast logs confirm executable analysis and loopback inspection, not causation.
+Compare raw TCP and HTTP behavior against an independent client; identify the responsible
+component before changing anything. No retries, blanket scanner exclusions or weaker limits.
+**Tests.** Minimal reproduction plus native full-suite race tests after a demonstrated fix.
+**Acceptance.** Cause and fix documented; ordinary native tests pass without masking failures.
+
+### IR-027 — Nil public-router readiness fails closed
+**Description.** Address PR #5's nil-readiness handler panic (KI-011). Normal startup already
+supplies a gate; direct router callers must receive 503 when it is absent.
+**Dependencies.** IR-013.
+**Files.** `internal/api/router.go`, `internal/api/server_test.go`, API docs and task records.
+**Notes.** Check the supplied pointer before querying it. Do not create a second gate or weaken
+`NewServer` dependency validation. This changes no normal startup behavior.
+**Tests.** Commit a failing nil-router regression first; assert 503 JSON/no-store and retain a
+specific test rejecting a missing server readiness dependency. Run Linux race tests and lint.
+**Acceptance.** Missing readiness returns 503 without a panic; normal initialization/drain and
+required server validation still pass; PR checks are green.
 
 ## Phase 2 — Provider Abstraction
 
@@ -340,10 +442,11 @@ import upward.
 **Description.** Shared helpers mapping upstream status codes, bodies, and transport failures
 to `Kind` + retryability, and `Kind` → client-facing `apperr` code.
 **Dependencies.** IR-030, IR-015.
-**Files.** `internal/provider/classify.go`, `internal/apperr/frommprovider.go`.
+**Files.** `internal/provider/{classify.go,client_error.go}`, `internal/apperr/error.go`.
 **Notes.** Classification lives here, not in each adapter, so adapters only supply
-provider-specific hints. Unclassifiable failures become `KindUnknown` **and** increment
-`inferroute_provider_unclassified_errors_total` — a silent `KindUnknown` hides a real gap.
+provider-specific hints. Unclassifiable failures become the explicit `KindUnknown`; IR-038
+increments `inferroute_provider_unclassified_errors_total` whenever that kind is observed.
+Registration stays in IR-038's single metrics site rather than creating a second collector here.
 **Tests.** C-03, C-04, E-01 (the matrix), plus `Kind`→status mapping.
 **Acceptance.** The full documented matrix passes; every `Kind` maps to exactly one documented
 client code.
@@ -458,7 +561,8 @@ prices, enabled), with strict validation.
 **Files.** `internal/config/registry.go`, `config/inferroute.example.yaml`,
 `internal/config/testdata/registry/`.
 **Notes.** Prices are declared here and consumed in Phase 8 — declaring them now avoids a
-schema change later. `credential_ref` only; never an inline secret.
+schema change later. `credential_ref` only; never an inline secret. Per ADR-0010, this YAML is the
+authoritative source through Phase 6 and becomes bootstrap input only in Phase 7.
 **Tests.** D-02, D-03, plus one fixture per validation failure.
 **Acceptance.** Malformed configs fail at load with the offending path named; a valid example
 config is committed and loads.
@@ -810,8 +914,9 @@ the documented degradation: cache miss during a Postgres outage returns `503`, *
 `401`.
 
 ### IR-084 — Registry from the database (per ADR-0010)
-Load the registry from Postgres with YAML as bootstrap/seed, keeping the atomic-snapshot semantics
-and reload path from IR-041.
+Transactionally seed an empty registry from validated YAML, then load exclusively from PostgreSQL,
+keeping the atomic-snapshot semantics and source-independent reload path from IR-041. Existing
+database rows are never merged with or overwritten by YAML.
 **Dependencies.** IR-082, IR-041, IR-006. **Tests.** D-14, D-15 (store-backed), G-04.
 **Acceptance.** Precedence behaves exactly as ADR-0010 specifies; a failed load keeps the previous
 snapshot.
@@ -850,7 +955,7 @@ stopped, cached auth/registry serve within TTL and the degradation is observable
 ## Phase 8 — Usage + Cost Tracking *(medium granularity)*
 
 ### IR-090 — Usage extraction and normalization
-Extract token counts from every adapter, set `usage_source` ∈ `provider` | `estimated` |
+Extract token counts from every adapter, set `usage_source` ∈ `reported` | `estimated` |
 `unknown`, never conflated.
 **Dependencies.** IR-088. **Tests.** H-05, C-01. **Acceptance.** Estimated usage is never labeled
 as reported.
@@ -863,7 +968,9 @@ total matches exactly; a later price change does not alter historical rows; a mi
 null cost plus `pricing_missing_total`, never a silent zero.
 
 ### IR-092 — Token estimator (per ADR-0011)
-Estimator with the ADR's stated error bound, used only when a provider reports nothing.
+Deterministic text heuristic with per-family real-usage fixtures, used only when a provider reports
+nothing. Unsupported inputs and profiles that fail the ADR bounds remain `unknown`; protective
+pre-request checks use the ADR's conservative upper value.
 **Dependencies.** IR-090, IR-007. **Tests.** unit bounds, H-05. **Acceptance.** Error stays within
 the documented bound on a fixture corpus.
 

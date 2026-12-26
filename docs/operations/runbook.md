@@ -177,7 +177,7 @@ inferroute_usage_buffer_depth
 |--------|-------|--------|
 | `buffer_full` | Writer slower than intake | §8 |
 | `postgres_error` | Database rejecting writes | §9; check disk, connections, partitions |
-| `shutdown_timeout` | Grace period too short | Raise `INFERROUTE_SHUTDOWN_GRACE`; slow the roll |
+| `shutdown_timeout` | Grace period too short | Raise `INFERROUTE_SHUTDOWN_TIMEOUT`; slow the roll |
 | `missing_partition` | Next month's partition absent | Create it immediately (§16) |
 
 **Contain.** Reduce intake (tighten limits) or increase write capacity. Losing revenue records is
@@ -315,10 +315,25 @@ If `INFERROUTE_API_KEY_PEPPER` is exposed, **every stored digest must be conside
 
 ## 16. Routine procedures
 
+The deployment operator is accountable for the monthly partition and retention run, even when a
+scheduler performs the SQL. Before the start of each month, verify that next month's partitions for
+both `requests` and `request_usage` exist and accept a probe row in a transaction that is rolled
+back. A missing partition is also detected at runtime by
+`inferroute_usage_dropped_total{reason="missing_partition"}` and handled under §7.
+
+For retention, calculate the cutoff as `now() - INFERROUTE_RETENTION_DAYS` (90 days by default).
+Detach a monthly partition only when its exclusive upper bound is at or before that cutoff. Export
+each detached `requests`/`request_usage` pair to the deployment's durable archive, record the table
+name, bound, row count, byte size, and SHA-256 digest in a manifest, then read back a sample and
+confirm the exported row count. Drop the detached tables only after those checks pass. On any
+failure, leave them detached and open an incident; do not retry a drop or bypass archive
+verification. `audit_logs` is append-only, retained for at least 400 days, and excluded from this
+procedure.
+
 | Procedure | Cadence | Steps |
 |-----------|---------|-------|
-| Partition maintenance | Monthly (automated; verify) | Create next month's `requests`/`request_usage` partitions; detach and archive expired ones. A missing partition causes `usage_dropped_total{reason="missing_partition"}` |
-| Retention enforcement | Monthly | Drop detached partitions past 90 days; **never** touch `audit_logs` |
+| Partition maintenance | Monthly (automated; operator verifies) | Create and probe next month's `requests`/`request_usage` partitions; verify both bounds before the month starts |
+| Retention enforcement | Monthly (operator accountable) | Detach eligible whole-month partitions, export and verify the archive manifest, then drop; **never** touch `audit_logs` |
 | Backup restore test | Quarterly | Restore to a scratch instance, run migrations, verify row counts. An untested backup is a hope |
 | Price updates | As providers change prices | Insert a new price row with a new `effective_from`; never update historical rows |
 | Dependency updates | Monthly | `go get -u`, `govulncheck`, full test suite, canary deploy |

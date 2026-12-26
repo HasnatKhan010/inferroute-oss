@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOFLAGS: -mod=readonly
+  GOTOOLCHAIN: local
+  CGO_ENABLED: '1'
+
+jobs:
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: build
+            target: build
+            go_version: '1.27.5'
+          - check: lint
+            target: lint
+            go_version: '1.27.5'
+          - check: unit
+            target: test
+            go_version: '1.27.5'
+          - check: docs-check
+            target: docs-check
+            go_version: '1.27.5'
+          - check: coverage
+            target: cover
+            go_version: '1.27.5'
+          - check: minimum-build
+            target: build
+            go_version: '1.26.8'
+          - check: minimum-unit
+            target: test
+            go_version: '1.26.8'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ matrix.go_version }}
+          cache: false
+      - name: Run the shared Makefile target
+        run: make ${{ matrix.target }}
+      - name: Preserve coverage evidence
+        if: matrix.check == 'coverage'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            coverage.out
+            coverage.html
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-unit:
+    name: windows-unit
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Run native Windows race tests
+        shell: pwsh
+        run: |
+          $env:Path = "C:\msys64\ucrt64\bin;C:\msys64\usr\bin;$env:Path"
+          Get-Command make, gcc, go
+          make test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          make build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./tools/diagnostics/windows-loopback.ps1

@@ -1,7 +1,8 @@
 # Provider System
 
-Status: **Authoritative** (interface is a design contract; code does not exist yet)
-Last updated: 2026-09-01
+Status: **Authoritative** (normalized interfaces and shared contract tests are implemented;
+concrete adapters remain Phase 2 work)
+Last updated: 2026-09-20
 Related: [ADR-0003](../adr/0003-provider-adapter-abstraction.md)
 
 The provider layer is the only place in InferRoute that knows a specific vendor exists.
@@ -339,7 +340,12 @@ The checklist. Steps 1–3 happen **before** any code.
 ## 10. Contract test suite (shared, Phase 2)
 
 Every adapter runs the same table-driven suite. It is the primary defense against
-provider-specific behavior leaking upward.
+provider-specific behavior leaking upward. `providertest.Run` owns the fixed Phase 2 scenario
+catalogue and assertions; an adapter supplies only a `providertest.Factory` that loads the
+matching recorded fixture and reports vendor-neutral wire observations. Missing fixtures or
+observers fail closed. Streaming scenarios are a second fixed group activated for every adapter
+in Phase 9; they are phase-gated, not adapter-specific exemptions. Adapter response parsers wrap
+their fuzz target with `providertest.FuzzResponseParser`.
 
 | Case | Assertion |
 |------|-----------|
@@ -352,8 +358,8 @@ provider-specific behavior leaking upward.
 | Content filter | `KindContentFilter`, not a generic 400 |
 | 401 | `KindAuth`, `Retryable=false` |
 | 429 with `Retry-After: 3` | `KindRateLimit`, `RetryAfter=3s`, `Retryable=true` |
-| 429 without header | `KindRateLimit`, `RetryAfter=0`, `Retryable=true` |
-| 500 / 503 / 529 | `KindUpstreamError` / `KindOverloaded`, `Retryable=true` |
+| 429 without header | `KindRateLimit`, `RetryAfter=0`, `Retryable=false` (fall back) |
+| 500 / 503 / 529 | `KindUpstreamError`, `Retryable=true` / `KindOverloaded`, `Retryable=false` (fall back first) |
 | Context length error | `KindContextLength`, `Retryable=false` |
 | Malformed JSON body | `KindMalformedResponse`, no panic, body not echoed |
 | Connection reset | `KindNetwork`, `Retryable=true` |

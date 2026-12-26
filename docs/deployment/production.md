@@ -85,7 +85,7 @@ only. The config file (routes, models, providers) is mounted read-only.
 
 ### 4.2 Production validation refuses to start when
 
-- `INFERROUTE_LOG_PROMPTS=true` without `INFERROUTE_UNSAFE_ALLOW_PROMPT_LOGGING=true`
+- `INFERROUTE_LOG_PROMPTS=true` or `INFERROUTE_UNSAFE_ALLOW_PROMPT_LOGGING=true` (refused in every environment)
 - `INFERROUTE_ENABLE_FAKE_PROVIDER=true`
 - `INFERROUTE_ALLOW_INSECURE_PROVIDER_URLS=true`
 - `INFERROUTE_CORS_ALLOWED_ORIGINS=*`
@@ -107,7 +107,7 @@ enabled has already leaked data by the time anyone notices.
 | `INFERROUTE_REDIS_POOL_MAX` | 50 | Higher than PG; commands are short |
 | `INFERROUTE_PROVIDER_MAX_CONNS` | 200 per provider | Match provider concurrency limits |
 | `INFERROUTE_REQUEST_TIMEOUT` | 120 s / 600 s streaming | Client-facing deadline |
-| `INFERROUTE_SHUTDOWN_GRACE` | 30 s | Must exceed the longest non-streaming request |
+| `INFERROUTE_SHUTDOWN_TIMEOUT` | 120 s | Must be at least the non-streaming request timeout |
 
 **Connection budget (must hold):**
 
@@ -176,7 +176,7 @@ not a defect.
 **Draining** (correct order matters):
 1. `SIGTERM` → `/ready` immediately returns 503 so the LB stops sending new work.
 2. Stop accepting new connections; in-flight non-streaming requests complete.
-3. Streaming requests get up to `INFERROUTE_SHUTDOWN_GRACE`, then are terminated with a
+3. Streaming requests get up to `INFERROUTE_SHUTDOWN_TIMEOUT`, then are terminated with a
    `stream_interrupted` event.
 4. The usage buffer flushes.
 5. Exit 0. Exceeding the grace period forces a close and logs it.

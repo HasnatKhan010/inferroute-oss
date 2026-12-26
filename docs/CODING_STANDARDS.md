@@ -55,9 +55,14 @@ web/                  Next.js dashboard (Phase 11)
 Rules:
 
 - Everything is `internal/` unless there is a reason to export it. There is currently no reason.
-- **Dependency direction is one-way**, enforced by `depguard`:
-  `api → gateway → {router, reliability, provider, registry, usage, cache, auth, ratelimit} → {store, config, observability, apperr}`.
+- **Dependency direction is one-way**, enforced by `depguard` in `.golangci.yml`:
+  `api → gateway → {router, reliability, provider, registry, usage, cache, auth, ratelimit} → {config, observability, apperr}`.
   A lower layer importing a higher one is a lint failure, not a style opinion.
+- **`internal/store` is below the request path but imports upward into the domain packages**, and
+  this is deliberate. Interfaces are declared by the consumer (§1), so `auth` declares the key
+  repository it needs and `store` implements it — `store → auth`, never `auth → store`. Reading the
+  arrow the other way makes it an import cycle, which the compiler rejects anyway. What `store` may
+  not import is the request path itself: `api`, `gateway`, `router`, `reliability`, `provider`.
 - `internal/provider/*` adapters may not import `api`, `router`, `gateway`, or `store`.
 - Create a package when it has a coherent responsibility, not to hold one file. Do not create
   packages for phases that have not started.

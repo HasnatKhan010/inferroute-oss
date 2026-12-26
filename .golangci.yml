@@ -1,0 +1,383 @@
+# golangci-lint configuration for InferRoute.
+#
+# This file has two jobs, in order of importance.
+#
+#  1. Enforce the dependency graph from ADR-0008. A layout rule that lives in a document is a
+#     convention; a layout rule that fails `make lint` is a boundary. The distinction matters
+#     most under time pressure, which is exactly when the shortcut gets taken. IR-010's
+#     acceptance criterion is that a deliberately illegal import fails here.
+#  2. Catch the bug classes that actually hurt in a gateway: an unclosed upstream response
+#     body, an outbound request with no context, an error compared by string, a nil error
+#     returned after a failure.
+#
+# The pinned version lives in the Makefile and CI uses the same one, because a lint that
+# passes locally and fails in CI teaches people to ignore lint
+# (docs/operations/troubleshooting.md).
+version: "2"
+
+run:
+  # Lint test files too. Tests are where fakes, clocks, and t.Parallel discipline live, and
+  # they are the files most likely to grow a shortcut.
+  tests: true
+
+linters:
+  # `standard` is errcheck, govet, ineffassign, staticcheck, unused. Everything added below
+  # is here because a rule in docs/CODING_STANDARDS.md or an ADR asks for it; this is not a
+  # "turn everything on" list.
+  default: standard
+  enable:
+    - asasalint          # []any passed to a variadic ...any — silently wrong log lines
+    - asciicheck         # no homoglyphs in identifiers
+    - bidichk            # no bidirectional-override characters in source
+    - bodyclose          # every provider response body must be closed (§provider-system)
+    - containedctx       # a context stored in a struct outlives the request it belongs to
+    - contextcheck       # do not silently drop the caller's context
+    - copyloopvar        # loop-variable capture
+    - depguard           # ADR-0008 dependency direction — see settings below
+    - dupword            # duplicated words in comments and docs
+    - durationcheck      # multiplying two durations is almost always a unit bug
+    - errname            # sentinels named ErrFoo, types named FooError (§4)
+    - errorlint          # errors.Is/As instead of ==, %w instead of %v (§4)
+    - fatcontext         # context repeatedly wrapped inside a loop
+    - forbidigo          # injected clock, no stray Println — see settings below
+    - gocheckcompilerdirectives # a malformed //go: directive is silently ignored
+    - gochecknoglobals   # no package-level mutable state (§3)
+    - gochecknoinits     # init() hides ordering-dependent setup from the wiring in cmd/
+    - gocritic
+    - goconst            # a string repeated four times is a missing constant
+    - gosec              # this process holds provider credentials and hashes API keys
+    - makezero           # make([]T, n) then append is a silent length bug
+    - misspell
+    - nakedret
+    - nilerr             # `if err != nil { return nil }` — swallowing a failure
+    - nilnesserr         # returning a nil error after checking a non-nil one
+    - noctx              # no HTTP request without a context: it cannot be cancelled
+    - nolintlint         # every //nolint must be specific and explained (ADR-0008)
+    - predeclared        # do not shadow len, cap, new, min, max
+    - reassign           # do not reassign another package's variables
+    - revive
+    - rowserrcheck       # rows.Err() after a query loop (matters from IR-080)
+    - sloglint           # structured logging discipline
+    - sqlclosecheck      # every Rows/Stmt is closed (matters from IR-080)
+    - thelper            # test helpers call t.Helper(), so failures point at the caller
+    - tparallel          # t.Parallel used correctly, not decoratively
+    - unconvert
+    - unparam            # an always-identical parameter is a design smell
+    - usestdlibvars      # http.MethodGet, not "GET"
+    - wastedassign
+    - whitespace
+
+  settings:
+    depguard:
+      # The graph from ADR-0008:
+      #
+      #   api → gateway → {router, reliability, provider, registry, usage, cache, auth,
+      #                    ratelimit} → {config, observability, apperr}
+      #
+      # One clarification the diagram in ADR-0008 leaves ambiguous, resolved here because
+      # depguard has to encode a direction: internal/store sits at the bottom of the
+      # runtime graph but it *implements* interfaces that the domain packages declare
+      # (ADR-0008 rule 7: "the PostgreSQL implementation in store depends on auth, not the
+      # reverse"). So store may import the domain packages whose interfaces it satisfies,
+      # and those packages may never import store. Reading it the other way round is an
+      # import cycle, which the compiler would reject anyway.
+      #
+      # `pkg` is a prefix match, so a rule on inferroute/internal/router also covers its
+      # subpackages. Adding a package means adding it to these lists — a forgotten entry
+      # silently permits a bad import, which is the known cost recorded in ADR-0008.
+      #
+      # Every `files` glob is listed twice, once with `/` and once with `\`. depguard matches
+      # against the host's native path, so a `/`-only pattern matches nothing on the Windows
+      # authoring machine: the rule would load, report no problems, and enforce nothing. That
+      # is the "present but ineffective" configuration ADR-0008 calls worse than none, and it
+      # was verified by execution rather than assumed — see IR-010's verification note.
+      rules:
+        # --- base layer -------------------------------------------------------------
+        apperr-imports-nothing:
+          # The lowest layer. It is safe for everything to import precisely because it
+          # imports nothing.
+          files:
+            - "**/internal/apperr/**"
+            - '**\internal\apperr\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/router
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/reliability
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/provider
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/registry
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/usage
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/cache
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/auth
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/ratelimit
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/config
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+            - pkg: inferroute/internal/observability
+              desc: "ADR-0008: apperr is the lowest layer and imports no other internal package"
+
+        config-imports-only-apperr:
+          # config must not import observability: configuration is loaded before a logger
+          # exists, and a package that logs during load will log a secret exactly once.
+          files:
+            - "**/internal/config/**"
+            - '**\internal\config\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/router
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/reliability
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/provider
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/registry
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/usage
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/cache
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/auth
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/ratelimit
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0008: config is a base package; it may import apperr only"
+            - pkg: inferroute/internal/observability
+              desc: "config is loaded before the logger exists; logging during load leaks secrets"
+
+        observability-imports-base-only:
+          files:
+            - "**/internal/observability/**"
+            - '**\internal\observability\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/router
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/reliability
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/provider
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/registry
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/usage
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/cache
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/auth
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/ratelimit
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0008: observability is a base package; it may import config and apperr only"
+
+        # --- storage ----------------------------------------------------------------
+        store-implements-domain-interfaces:
+          # store may import the domain packages whose consumer-defined interfaces it
+          # implements (auth, registry, usage, cache, ratelimit). It may not reach up into
+          # the request path.
+          files:
+            - "**/internal/store/**"
+            - '**\internal\store\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: store is below the HTTP layer; repositories do not speak HTTP"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0008: store is below request orchestration"
+            - pkg: inferroute/internal/router
+              desc: "ADR-0008: a repository that can see the router will eventually route"
+            - pkg: inferroute/internal/reliability
+              desc: "ADR-0008: database retries are not provider retries; do not share the breaker"
+            - pkg: inferroute/internal/provider
+              desc: "ADR-0008: store must not call providers"
+
+        # --- domain layer -----------------------------------------------------------
+        domain-must-not-import-upward:
+          files:
+            - "**/internal/router/**"
+            - '**\internal\router\**'
+            - "**/internal/reliability/**"
+            - '**\internal\reliability\**'
+            - "**/internal/registry/**"
+            - '**\internal\registry\**'
+            - "**/internal/usage/**"
+            - '**\internal\usage\**'
+            - "**/internal/cache/**"
+            - '**\internal\cache\**'
+            - "**/internal/auth/**"
+            - '**\internal\auth\**'
+            - "**/internal/ratelimit/**"
+            - '**\internal\ratelimit\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: the domain layer must not depend on the HTTP layer"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0008: gateway orchestrates the domain layer, not the reverse"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0008 rule 7: declare the interface you need; store implements it"
+
+        provider-adapters-are-isolated:
+          # ADR-0008 rule 2, verbatim: an adapter that can see the router will eventually
+          # make a routing decision.
+          files:
+            - "**/internal/provider/**"
+            - '**\internal\provider\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0003/0008: an adapter must not depend on the HTTP layer"
+            - pkg: inferroute/internal/gateway
+              desc: "ADR-0003/0008: an adapter must not depend on request orchestration"
+            - pkg: inferroute/internal/router
+              desc: "ADR-0003/0008: an adapter that can see the router will eventually route"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0003/0008: an adapter must not read or write persistent state"
+
+        # --- orchestration and HTTP -------------------------------------------------
+        gateway-must-not-import-api:
+          files:
+            - "**/internal/gateway/**"
+            - '**\internal\gateway\**'
+          deny:
+            - pkg: inferroute/internal/api
+              desc: "ADR-0008: api → gateway, never the reverse"
+
+        api-goes-through-gateway:
+          # api may import gateway, auth, and ratelimit (middleware genuinely lives here).
+          # Everything else in the request path is reached through gateway, so that no
+          # handler can bypass routing, retries, the breaker, and usage accounting.
+          files:
+            - "**/internal/api/**"
+            - '**\internal\api\**'
+          deny:
+            - pkg: inferroute/internal/router
+              desc: "ADR-0008: handlers reach the router through gateway"
+            - pkg: inferroute/internal/reliability
+              desc: "ADR-0008: handlers reach retries and the breaker through gateway"
+            - pkg: inferroute/internal/provider
+              desc: "ADR-0008: a handler calling a provider directly bypasses routing and usage"
+            - pkg: inferroute/internal/registry
+              desc: "ADR-0008: handlers resolve models through gateway"
+            - pkg: inferroute/internal/usage
+              desc: "ADR-0008: usage is recorded by gateway, which owns the request"
+            - pkg: inferroute/internal/cache
+              desc: "ADR-0008: the response cache is consulted by gateway"
+            - pkg: inferroute/internal/store
+              desc: "ADR-0008: the HTTP layer does not talk to the database"
+
+        # --- repository-wide --------------------------------------------------------
+        no-dumping-ground-packages:
+          # ADR-0008 rule 5. `pkg` is a prefix match, so `util` also covers `utils` and
+          # `helper` also covers `helpers`.
+          files:
+            - $all
+          deny:
+            - pkg: inferroute/internal/util
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+            - pkg: inferroute/internal/common
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+            - pkg: inferroute/internal/helper
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+            - pkg: inferroute/internal/misc
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+            - pkg: inferroute/internal/shared
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+            - pkg: inferroute/internal/lib
+              desc: "ADR-0008 rule 5: no util/common/helpers packages — shared code lives with the concept that owns it"
+
+        randomness-is-injected:
+          # CODING_STANDARDS §7: randomness is injected so behavior is reproducible in a
+          # test. Retry jitter is the case that will want this; it gets a rand source from
+          # its caller, not from a package-level generator.
+          files:
+            - $all
+          deny:
+            - pkg: math/rand
+              desc: "CODING_STANDARDS: inject randomness; use crypto/rand for secrets"
+
+    errcheck:
+      # An ignored type assertion panics at runtime instead of returning an error, and an
+      # `_ = f()` is a decision that should be visible.
+      check-type-assertions: true
+      check-blank: true
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.Now$
+          msg: "inject a clock (CODING_STANDARDS §7); reading the wall clock directly makes behavior untestable"
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: "write to an injected io.Writer or use the logger; stdout is not a logging target"
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+
+    govet:
+      enable-all: true
+      disable:
+        # Field alignment produces churn on every struct edit for a memory saving that does
+        # not matter at this request rate. Revisit if a profile ever says otherwise.
+        - fieldalignment
+
+    nolintlint:
+      # ADR-0008: relaxing the dependency graph is a new ADR, not a //nolint. Where a
+      # //nolint is legitimate it must say which linter and why.
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: cmd/gateway/main\.go
+        linters:
+          - gochecknoglobals
+        # version, commit, and buildDate are injected with -ldflags -X, which can only
+        # write to a package-level var. There is no way to express this as a const.
+
+      - path: _test\.go
+        linters:
+          - gochecknoglobals
+          - forbidigo
+        # Two rules that are right in production code and wrong in a test. A package-level
+        # table of cases is the idiomatic shape for a table-driven test, and a test is
+        # allowed to name a concrete instant (`time.Now` as the base for a fake clock) —
+        # the rule exists so *production* code cannot read the wall clock. Verified to be
+        # load-bearing: removing this block makes a test-file global and a `fmt.Println`
+        # each fail lint.
+
+formatters:
+  # gofumpt is a superset of gofmt. `make lint` checks it, `make fmt` applies it — one tool,
+  # so there is no second formatter to disagree with.
+  enable:
+    - gofumpt
+  exclusions:
+    generated: lax
+
+issues:
+  # Never hide findings behind "and N more". A truncated lint report is a lint report that
+  # gets half-fixed.
+  max-issues-per-linter: 0
+  max-same-issues: 0

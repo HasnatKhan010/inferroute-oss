@@ -106,6 +106,11 @@ Validation at load: at least one enabled route per model; unique `(model, provid
 upstream_model)`; `weight ≥ 0` with at least one positive weight when `strategy: weighted`;
 prices non-negative or absent; every referenced provider exists.
 
+Per [ADR-0010](../adr/0010-configuration-authority.md), YAML is the authoritative registry source
+through Phase 6 and reloads atomically on `SIGHUP`. In Phase 7, YAML seeds an empty registry once;
+afterward PostgreSQL is authoritative and `SIGHUP` rebuilds the snapshot from the database. The two
+sources are never merged. A failed reload keeps the last good snapshot.
+
 ## 5. Selection algorithm
 
 ```

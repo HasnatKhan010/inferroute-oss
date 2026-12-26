@@ -1,13 +1,29 @@
 # API Endpoints
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; implementation status below)
 Last updated: 2026-09-01
 
 Canonical endpoint reference. Error bodies are defined in [errors.md](errors.md);
 OpenAI field-level compatibility in [openai-compatibility.md](openai-compatibility.md).
 
-Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal
-listener `:9464` is separate and must never be exposed publicly.
+Base URL in examples: `http://localhost:8080`. Public listener is `:8080`; the internal <!-- contract-ref public_listener_port=8080 -->
+listener `:9464` is separate and must never be exposed publicly. <!-- contract-ref internal_listener_port=9464 -->
+
+IR-013 implements internal `/metrics` (process collectors and build/start gauges) and optional
+internal `/debug/pprof/`. IR-018 implements public `/health` and `/ready`; readiness starts with
+config and registry `ok`, and becomes permanently false during drain. IR-014 supplies request IDs
+and panic recovery on the public listener; IR-015 supplies canonical API errors. IR-017 wires
+`POST /v1/chat/completions`: a valid, non-streaming request returns the canonical 503
+`no_provider_available` envelope until Phase 2 configures providers, while invalid requests return
+their canonical 400 error. The route enforces configured body and JSON-depth limits, requires
+an `application/json` media type, and renders canonical 413, 415, and 405 errors; the 405 response
+includes `Allow: POST`. IR-019 serves the static model list and exact-id lookup. IR-020 applies
+request deadlines, streaming body limits, security headers and configured CORS to the public
+handler; unknown paths return canonical request-correlated `404 not_found`. The public listener
+never serves metrics or profiling.
+
+Direct construction of the public router without a readiness gate also returns the same 503
+response (IR-027); server construction still rejects a missing shared readiness dependency.
 
 ---
 
@@ -18,7 +34,7 @@ listener `:9464` is separate and must never be exposed publicly.
 | POST | `/v1/chat/completions` | key | 1 (stub) → 2 (real) → 9 (streaming) | Chat completion |
 | POST | `/v1/responses` | key | 9 | Responses API (stateless subset) |
 | GET | `/v1/models` | key | 1 (static) → 3 (registry) | List models available to the key |
-| GET | `/v1/models/{model}` | key | 3 | Model detail |
+| GET | `/v1/models/{model}` | key | 1 (exact id) → 3 (aliases) | Model detail |
 | GET | `/health` | none | 1 | Liveness |
 | GET | `/ready` | none | 1 | Readiness (dependencies) |
 | GET | `/metrics` | none, **internal listener only** | 1 | Prometheus scrape |
@@ -191,7 +207,8 @@ than ignored, so clients never believe state is being stored when it is not.
 
 ## 5. `GET /v1/models`
 
-Lists only models the calling key may use (allow-list applied).
+Phase 1 lists the single built-in logical model from an immutable in-memory registry. Authentication
+and per-key allow-list filtering arrive in Phase 6; aliases and configured metadata arrive in Phase 3.
 
 ```json
 {
@@ -200,38 +217,43 @@ Lists only models the calling key may use (allow-list applied).
     "id": "ir-chat-large",
     "object": "model",
     "created": 1772582400,
-    "owned_by": "inferroute",
-    "inferroute": {
-      "aliases": ["gpt-4o", "claude-sonnet-latest"],
-      "context_window": 200000,
-      "max_output_tokens": 8192,
-      "capabilities": ["streaming", "tools", "json_schema", "vision"],
-      "providers": ["provider_a", "provider_b"],
-      "status": "available",
-      "deprecated": false
-    }
+    "owned_by": "inferroute"
   }]
 }
 ```
 
-- The `inferroute` extension object carries our metadata; the surrounding shape stays
-  OpenAI-compatible so SDK model listings work.
-- `providers` is included only when the key has the `models:read:detail` scope — otherwise
-  omitted, since it reveals infrastructure.
-- Aliases are listed but are **not** separate entries, so clients see one model per identity.
+- The Phase 1 response intentionally contains only OpenAI model fields. IR-044 adds the
+  `inferroute` metadata extension when the configured registry replaces this static catalogue.
+- Once authentication lands, `providers` is included only for `models:read:detail`; aliases remain
+  alternate lookup names rather than separate list entries.
 
-`GET /v1/models/{model}` returns a single object in the same shape; unknown or
-not-permitted models return `404 model_not_found` (not `403`, to avoid disclosing existence).
+The planned IR-044 extension on each configured model is:
+
+```json
+"inferroute": {
+  "aliases": ["gpt-4o", "claude-sonnet-latest"],
+  "context_window": 200000,
+  "max_output_tokens": 8192,
+  "capabilities": ["streaming", "tools", "json_schema", "vision"],
+  "providers": ["provider_a", "provider_b"],
+  "status": "available",
+  "deprecated": false
+}
+```
+
+`GET /v1/models/{model}` returns a single object in the same shape. Phase 1 performs exact logical-id
+lookup and returns `404 model_not_found` for an unknown id. Once per-key filtering exists, a hidden
+model returns the same 404 rather than disclosing its existence with a 403.
 
 ## 6. `GET /health`
 
 Liveness only: is this process running and able to serve HTTP? Never touches dependencies.
 
 ```json
-{"status": "ok", "version": "0.1.0", "commit": "abc1234", "uptime_seconds": 3600}
+{"status": "ok"}
 ```
 
-Always `200` while the process is alive. Unauthenticated. No dependency detail — health
+Always `200` while the process is alive. Unauthenticated. No version, build, uptime, or dependency detail — health
 endpoints are internet-reachable in many deployments and must not be reconnaissance tools.
 
 ## 7. `GET /ready`
@@ -244,16 +266,14 @@ Readiness: should the load balancer send traffic here?
   "checks": {
     "config": "ok",
     "registry": "ok",
-    "postgres": "ok",
-    "redis": "ok",
-    "providers": "1/2 healthy"
+    "registry": "not_ready"
   }
 }
 ```
 
 | Condition | Status |
 |-----------|--------|
-| All required dependencies reachable and registry loaded | `200 ready` |
+| All registered required checks pass | `200 ready` |
 | A required dependency unreachable **at boot** (never yet succeeded) | `503 not_ready` |
 | A required dependency lost **after** boot, degradation path active | `200 ready` with `"status":"degraded"` and the failing check named |
 | Zero healthy providers | `200 ready`, `"status":"degraded"` — the gateway still answers `/v1/models` and returns honest 503s |
@@ -294,5 +314,6 @@ ingress. See [../OBSERVABILITY.md](../OBSERVABILITY.md) for the metric catalogue
 | Max upstream response bytes | `INFERROUTE_MAX_UPSTREAM_BYTES` | 16 MiB |
 | Request deadline (non-stream / stream) | `INFERROUTE_REQUEST_TIMEOUT` / `_STREAM_REQUEST_TIMEOUT` | 120 s / 600 s |
 
-Exceeding a limit returns `413 payload_too_large` or `400 too_many_items` with the offending
-limit named — never a truncated request silently sent upstream.
+Application payload/item limits return `413 payload_too_large` or `400 too_many_items` with
+the offending limit named. Oversized HTTP headers are rejected by the transport before handlers
+run with plain-text 431; they do not receive the application error envelope or request ID.

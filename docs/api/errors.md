@@ -1,10 +1,17 @@
 # API Errors
 
-Status: **Authoritative** (contract; code does not exist yet)
+Status: **Authoritative** (contract; canonical renderer implemented by IR-015)
 Last updated: 2026-09-01
 
 One error envelope, one rendering function, one catalogue. Handlers never construct error
 bodies inline.
+
+IR-013 serves the bootstrap readiness gate and operational endpoints; IR-015 implements the
+canonical error type and renderer. IR-017 wires `/v1/chat/completions` through that renderer.
+Transport failures rejected by Go's HTTP server
+before a handler runs cannot carry this envelope or a request ID. In particular, oversized
+headers return plain-text `431 Request Header Fields Too Large`; header-read timeout closes
+the connection. Unknown routes currently use stdlib 404 until the canonical route layer lands.
 
 ---
 
@@ -57,7 +64,7 @@ Wrong: `"provider_a returned: {\"error\":{\"message\":\"invalid api key sk-abcâ€
 
 | `code` | When |
 |--------|------|
-| `invalid_json` | Body is not valid JSON |
+| `invalid_json` | Body is not valid JSON <!-- contract-ref invalid_json_code=invalid_json --> |
 | `unknown_parameter` | Unrecognized field (`param` names it) |
 | `unsupported_parameter` | Known but unsupported field (`n>1`, `logit_bias`, `store`, `previous_response_id`, legacy `functions`) |
 | `missing_parameter` | Required field absent |

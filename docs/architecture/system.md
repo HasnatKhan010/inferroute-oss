@@ -100,7 +100,7 @@ Properties:
 - **Rolling deploys** are safe because state lives in Postgres/Redis and migrations
   follow expand/contract (see [../database/schema.md](../database/schema.md)).
 - **Zero-downtime shutdown**: SIGTERM → stop accepting new connections → drain in-flight
-  (bounded by `INFERROUTE_SHUTDOWN_TIMEOUT`, default 30 s, must exceed the request deadline)
+  (bounded by `INFERROUTE_SHUTDOWN_TIMEOUT`, default 120 s, must be at least the request deadline)
   → flush usage buffer → flush traces → exit.
 - **Readiness gates traffic**: `/ready` fails while dependencies are unreachable at boot,
   so the load balancer never sends traffic to a half-initialized instance.

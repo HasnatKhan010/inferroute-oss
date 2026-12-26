@@ -2,15 +2,17 @@
 
 An OpenAI-compatible AI inference gateway and model router.
 
-> ## Current status: Phase 0 — documentation and architecture
+> ## Current status: Phase 1 — API skeleton
 >
-> **No application code exists in this repository yet.** Nothing described below as "planned" is
-> implemented, and nothing has been built, run, or benchmarked.
+> The gateway serves health/readiness, a static OpenAI-compatible model catalogue, and a strictly
+> validated chat-completions endpoint that honestly returns `503 no_provider_available`.
+> Provider calls are not implemented.
 >
-> What exists today is the engineering documentation set: the specification, the architecture, the
+> What exists today is the engineering documentation set — the specification, the architecture, the
 > API contract, the database schema, the security model, the testing strategy, the observability
 > contract, the deployment and operations guides, the decision records, and a decomposed
-> implementation plan with 100+ tracked tasks.
+> implementation plan with tracked tasks — plus a Go module whose layering is enforced by lint
+> rather than by review.
 >
 > This section is updated as phases land. Anything not listed under
 > [What works today](#what-works-today) does not work.
@@ -32,16 +34,70 @@ honest failure behavior, real observability, and correct billing data — not a 
 
 | Capability | Status |
 |-----------|--------|
-| Engineering documentation and architecture | **Complete** (Phase 0, IR-003) |
+| Engineering documentation, architecture, and baseline decisions | **Complete** (Phase 0) |
 | Development toolchain, installed and verified | **Complete** (Phase 0, IR-001) |
-| Everything else | **Not implemented** |
+| Repository under version control, licensed, with PR/issue templates | **Complete** (Phase 0, IR-002) |
+| Go module, package layout, build/test/lint entry points | **Complete** (Phase 1, IR-010) |
+| Module boundaries enforced by `depguard`, not by review | **Complete** (Phase 1, IR-010) |
+| Documentation links, task IDs, and test references checked automatically | **Complete** (Phase 0, IR-004) |
+| Solo contributor ownership and per-task push workflow | **Complete** (Phase 0, IR-009) |
+| GitHub Actions build, lint, race, docs, security, and coverage checks | **Complete** (Phase 1, IR-021) |
+| Typed configuration, YAML/environment/flags, secret redaction, `-check-config` | **Complete** (Phase 1, IR-011); [supported settings](docs/deployment/local.md#41-implemented-runtime-settings-ir-011) |
+| Structured logging, request correlation, panic recovery, once-only completion and redaction | **Complete** (Phase 1, IR-012/IR-014) |
+| Public/internal HTTP listeners, graceful drain, process metrics, optional internal pprof | **Complete** (Phase 1, IR-013); verification in [TASKS.md](docs/TASKS.md) |
+| Health and named application readiness | **Complete** (Phase 1, IR-018) |
+| Strict chat request validation and honest no-provider response | **Complete** (Phase 1, IR-016/IR-017) |
+| Static `/v1/models` list and exact-id retrieval | **Complete** (Phase 1, IR-019) |
+| Streaming body limits, request deadlines, security headers, canonical 404s, configurable CORS | **Complete** (Phase 1, IR-020) |
+| Scripted test upstream and in-process full HTTP integration harness | **Complete** (Phase 1, IR-022) |
+| Provider calls | **Not implemented** |
 
-The toolchain is Go 1.27.0, Docker Engine 29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node
-24.18.0 — each verified by running it rather than by trusting an installer's exit code. The verified
-versions and the commands used are in [docs/deployment/local.md §1](docs/deployment/local.md).
+```
+$ make build && ./bin/gateway -version
+inferroute c8cf84f (commit c8cf84fd583e, built 2026-09-01T21:49:37+05:00, go1.27.0 windows/amd64)
 
-This does not mean any of this project has been built. There is still **no application code here**,
-so nothing has been compiled from this repository — there is nothing in it to compile yet.
+$ ./bin/gateway -check-config
+configuration valid
+
+$ ./bin/gateway -http-addr=127.0.0.1:8080 -metrics-addr=127.0.0.1:9464
+# Serves until SIGINT/SIGTERM. From another terminal:
+$ curl -i http://127.0.0.1:8080/ready
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json
+...
+{"status":"ready","checks":{"config":"ok","registry":"ok"}}
+
+$ curl http://127.0.0.1:8080/v1/models
+{"object":"list","data":[{"id":"ir-chat-large","object":"model","created":1772582400,"owned_by":"inferroute"}]}
+
+$ curl http://127.0.0.1:9464/metrics
+# Go/process collectors and inferroute_build_info / inferroute_start_time_seconds
+```
+
+The readiness response turns not-ready again before graceful shutdown. Graceful shutdown exits 0;
+forced shutdown or a listener failure exits 1.
+
+What the enforcement means concretely: the dependency graph in
+[ADR-0008](docs/adr/0008-repository-layout-and-module-boundaries.md) is a `depguard` configuration,
+so an import pointing the wrong way — a handler reaching past `gateway` into a provider, an adapter
+importing the router — fails `make lint` with the ADR reference in the message. Verified by writing
+each illegal import and watching it fail, not by reading the config: the first version of that
+config was silently inert on Windows and looked correct.
+
+InferRoute supports Go 1.26 and 1.27; CI builds and race-tests both supported releases and runs
+the full race suite plus independent raw TCP/curl loopback probes on Windows Server 2025. The
+reference toolchain is Go 1.27.0, a MinGW-w64 C compiler (the race detector needs cgo), Docker Engine
+29.7.2 with Compose v5.4.0, GNU Make 4.4.1, and Node 24.18.0 — each verified by running it rather
+than by trusting an installer's exit code. The verified versions and the commands used are in
+[docs/deployment/local.md §1](docs/deployment/local.md).
+
+The repository is hosted at [HasnatKhan010/inferroute](https://github.com/HasnatKhan010/inferroute).
+`CODEOWNERS` names the project owner; branch protection is not enabled. IR-021 adds automatic
+verification for pushes and pull requests. The Windows Go executable-cleanup issue remains
+tracked as KI-008/IR-023 in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+
+Provider adapters, routing, database persistence and authentication remain planned.
 
 ## What is planned
 
@@ -49,8 +105,8 @@ Phases and their acceptance criteria are in [docs/ROADMAP.md](docs/ROADMAP.md). 
 
 | Phase | Scope |
 |-------|-------|
-| 0 | Documentation and architecture ◐ |
-| 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` |
+| 0 | Documentation baseline and prerequisite architecture decisions complete |
+| 1 | HTTP surface, validation, error contract, health and readiness, `/v1/models` ◐ |
 | 2 | Provider abstraction, contract test suite, first two adapters, real completions |
 | 3 | Model registry, aliases, capabilities, hot-reloadable configuration |
 | 4 | Routing: candidate filters and `priority` / `round_robin` / `weighted` strategies |
@@ -94,9 +150,24 @@ Why each of these, and what was rejected: [docs/adr/](docs/adr/).
 
 ## Running it
 
-There is nothing to run yet. When there is, the local setup is
-[docs/deployment/local.md](docs/deployment/local.md), which starts with installing the toolchain
-(IR-001) and then `make dev`.
+There is no service to run yet. What you can run is the build, the tests, and the layering check:
+
+```bash
+make            # list the targets
+make build      # -> ./bin/gateway, stamped with version, commit, and commit date
+make test       # unit tests: -race -short, order shuffled
+make lint       # golangci-lint: the linters, the govet checks, and the gofumpt check
+make cover      # coverage profile, printed total, and coverage.html
+make docs-check # documentation: relative links, anchors, task IDs, test-matrix IDs
+make security   # pinned vulnerability and Git-history secret scans
+```
+
+`make run` starts the gateway from source and **exits 1**, by design, until the HTTP listeners land
+(IR-013).
+
+`-race` requires cgo and therefore a C compiler; on Windows that means installing MinGW-w64. Full
+setup, including the versions verified on the reference machine, is in
+[docs/deployment/local.md](docs/deployment/local.md).
 
 ## Documentation
 
@@ -129,6 +200,7 @@ There is nothing to run yet. When there is, the local setup is
 | [docs/api/endpoints.md](docs/api/endpoints.md) | Every endpoint, with examples |
 | [docs/api/openai-compatibility.md](docs/api/openai-compatibility.md) | What matches OpenAI, and every deviation |
 | [docs/api/errors.md](docs/api/errors.md) | The complete error code catalogue |
+| [docs/CONTRACTS.md](docs/CONTRACTS.md) | Machine-checked authority for repeated contract values |
 | [docs/database/schema.md](docs/database/schema.md) | Tables, constraints, indexes, partitioning, retention |
 | [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | Authentication, authorization, SSRF, redaction, limits |
 | [docs/security/threat-model.md](docs/security/threat-model.md) | STRIDE analysis and mitigations |
@@ -161,6 +233,10 @@ There is nothing to run yet. When there is, the local setup is
 | [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) | Symptom-first diagnosis |
 
 ## Contributing
+
+InferRoute is maintained by **Hasnat Khan ([@HasnatKhan010](https://github.com/HasnatKhan010))**
+as a solo contributor project. Completed tasks are verified, committed under the owner's identity,
+and pushed individually; see [the contribution workflow](docs/DEVELOPMENT_WORKFLOW.md#solo-contributor-workflow).
 
 Read [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) before making any change. In short: find your
 task ID in [docs/TASKS.md](docs/TASKS.md), search the repository before creating anything, stay in

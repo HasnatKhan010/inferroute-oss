@@ -167,7 +167,8 @@ candidates. Retries. Breakers. Health-check scheduling (interface only).
 - Resolver: alias/model id → logical model → candidate routes
 - Capability validation: reject a request whose required capability
   (tools, streaming, JSON mode, image input, context length) no candidate supports
-- Configuration source: YAML file, hot-reloadable on `SIGHUP`, schema-validated
+- Configuration source: YAML file, hot-reloadable on `SIGHUP`, schema-validated; it is authoritative
+  through Phase 6 per [ADR-0010](adr/0010-configuration-authority.md)
 - `GET /v1/models` and `GET /v1/models/{id}` served from the registry
 - Unknown model → documented `404 model_not_found` listing nothing sensitive
 
@@ -312,7 +313,8 @@ Dashboard key management UI (Phase 11). OIDC/SSO (FUTURE).
 - `pgx` pool with tuned limits; query timeouts; no ORM
 - Repositories: users, api_keys, providers, models, model_routes, provider_health, audit_logs
 - Key lookup with a short-TTL in-process cache and explicit invalidation
-- Registry loading from the database with the YAML file as bootstrap/seed (resolves Q2)
+- Registry loading from PostgreSQL as the sole authority after a transactional YAML seed of an
+  empty registry, per [ADR-0010](adr/0010-configuration-authority.md)
 - Redis client + the exact usages in [design/redis-usage.md](design/redis-usage.md):
   distributed rate limiting (Lua, atomic), shared breaker state, round-robin/weighted
   counters, health state fan-out

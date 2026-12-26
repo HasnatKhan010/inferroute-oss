@@ -32,14 +32,14 @@ Rules:
 | [0007](adr/0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted | Instrumentation, dashboards, alerting |
 | [0008](adr/0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted | Package structure, `depguard` rules |
 | 0009 | Initial provider adapters | **Proposed** — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
-| 0010 | Configuration authority: file vs. database | **Proposed** — IR-006 | Registry loading, reload semantics, Phase 7 scope |
-| 0011 | Token estimation approach | **Proposed** — IR-007 | Usage accuracy, `usage_source` labeling, tpm limiting |
+| [0010](adr/0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted | Registry loading, reload semantics, Phase 7 scope |
+| [0011](adr/0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted | Usage accuracy, `usage_source` labeling, tpm limiting |
 | [0012](adr/0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted | Distribution and contribution terms; which dependency licenses are acceptable |
 
-The three `Proposed` records are the decisions that must be made before the work they constrain
-starts. They are tracked as Phase 0 tasks; nothing in Phase 2, 3, or 8 may be built around an
-assumed answer. ADR-0012 is numbered after them because ADR numbers are permanent and 0009–0011
-were already reserved when the license was decided.
+The remaining `Proposed` record must be decided before the work it constrains starts. It is tracked
+as a Phase 0 task; concrete provider adapters may not be built around an assumed answer. ADR-0012 is
+numbered after it because ADR numbers are permanent and 0009–0011 were already reserved when the
+license was decided.
 
 ## 2. Recorded decisions that do not need an ADR
 
@@ -55,6 +55,10 @@ real alternative.
 | D-03 | Phases 0–6 fully decomposed; 11–15 deliberately coarse | Decomposing Phase 15 now would invent detail we do not have | Full decomposition up front (fiction) |
 | D-04 | Documentation is written before implementation and updated in the same PR as code | Prevents the "docs later" debt that makes documents untrustworthy | Docs at the end of a phase |
 | D-05 | Task IDs are permanent and never reused, even when withdrawn | Historical references in commits and incidents stay resolvable | Renumbering |
+| D-06 | The Go module path is plain `inferroute`, with no hosting prefix | The repository is not yet published, and a wrong prefix would be baked into every import line in the tree. A rename later is one `go mod edit -module` plus a mechanical import rewrite | `github.com/<owner>/inferroute` — would require inventing an owner (KI-007) |
+| D-07 | One lint command, one pinned version: `golangci-lint run` from the version in the `Makefile` | It runs the linters, the `govet` checks, and the formatter check, so there is exactly one thing to keep in sync with CI. A floating version turns an unrelated commit red the day the linter adds a check | Separate `go vet` and `gofumpt -l` steps (three ways to disagree), or `@latest` |
+| D-08 | `internal/store` may import the domain packages whose interfaces it implements; those packages may never import `store` | Interfaces are declared by the consumer, so `auth` owns the repository interface and `store` satisfies it. The opposite direction is an import cycle | A `store`-owned interface package that everything imports (inverts the dependency and leaks SQL shapes upward) |
+| D-09 | The GitHub repository is `inferroute`, described and tagged for what is **built**, not what is planned | A description that advertises routing, caching, and cost tracking before Phase 4 is a false claim in the most public place in the project | A feature-list description written from `ROADMAP.md` |
 
 ### 2.2 API surface
 
@@ -94,6 +98,7 @@ real alternative.
 | D-36 | Usage is written asynchronously through a bounded buffer, and overflow is **counted, never silent** | Billing writes must not add latency to responses, but data loss must be visible | Synchronous writes (latency) or unbounded buffers (OOM) |
 | D-37 | No distributed locks in Redis | Correct distributed locking is subtle; every place tempted to use one has a lock-free design | Redlock-style locking |
 | D-38 | Every Redis key has a TTL, produced only by `keys.go` constructors | Prevents both key leaks and prefix sprawl | Ad-hoc key strings |
+| D-39 | Keep request/usage monthly partitions for at least 90 days, archive and verify before drop, and retain append-only audit logs for at least 400 days and indefinitely by default; the deployment operator owns the monthly verification | Whole-partition retention stays cheap without silently losing accounting or audit evidence | Row-level deletes, unverified drops, or application-managed audit deletion |
 
 ### 2.5 Security
 
@@ -115,6 +120,90 @@ real alternative.
 | D-52 | `api_key_id` is a **log field and database column, never a metric label** | Unbounded cardinality would kill Prometheus | Per-key metrics |
 | D-53 | Liveness (`/health`) checks nothing but the process | A dependency-checking liveness probe converts a partial outage into a total one by restarting healthy instances | Deep health checks |
 | D-54 | `requests.cost_usd` (client-attributable) and `SUM(request_usage.cost_usd)` (all attempts) are both kept and expected to differ | The difference *is* retry/fallback waste, which is worth measuring | A single cost figure |
+
+### 2.7 Repository verification
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-60 | Gitleaks inherits all default rules and allows only the exact truncated SDK example `ir_sk_live_a1b2c3d4_...` for the generic API-key rule | IR-004 verification found this literal placeholder in existing documentation history; it cannot authenticate | Ignoring a whole file, commit, or key prefix would hide real credentials |
+| D-61 | Hasnat Khan (`@HasnatKhan010`) is the sole contributor; completed tasks are pushed individually with owner attribution and no automation co-author trailers | Explicit owner instruction on 2026-09-02; authenticated GitHub login and existing Git identity agree | Bot attribution or an invented second reviewer; rewriting historical authorship |
+| D-62 | CI uses SHA-pinned actions, Go 1.27.0, read-only repository permissions, and the same Makefile targets as local verification; security tools are pinned there to govulncheck v1.7.0 and Gitleaks v8.30.1 | IR-021 makes existing checks reproducible without exposing write credentials to pull requests | Floating action/tool versions and separate CI-only checks |
+| D-63 | Coverage checks use the Go statement profile: at least 80% overall and 90% for each package within router, reliability, provider, auth, and usage; no-statement packages do not invent coverage | Enforces the existing testing policy with one local/CI command; malformed or empty profiles fail | Rounded report percentages or unchecked uploaded reports |
+
+### 2.8 Configuration bootstrap (IR-011)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-64 | Canonical shutdown setting is `INFERROUTE_SHUTDOWN_TIMEOUT`, default 120 s, at least the non-streaming request timeout | Existing documents required 30 s to cover 120 s; correct that contradiction before the first implementation | A second `SHUTDOWN_GRACE` name or disabling the deadline invariant |
+| D-65 | Both content-logging switches must remain false in every environment | Enforces AGENTS.md and D-43; removes contradictory unsafe-override prose before implementation | Allowing development or acknowledged production prompt logging |
+| D-66 | Runtime YAML is a single flat mapping of the supported snake_case fields in the local deployment guide; flags use kebab-case, environment uses `INFERROUTE_` plus upper snake case; `-config` selects the file and `-check-config` validates without serving | One field catalogue keeps precedence and validation consistent; settings for later phases are added by their owning tasks | Implementing future registry, provider or storage configuration prematurely |
+| D-67 | Use `go.yaml.in/yaml/v3` v3.0.5 for YAML syntax only; reject unknown/duplicate fields, aliases, nulls, nested values and multiple documents; config files are capped at 1 MiB and secret files at 4 KiB | The stdlib has no YAML parser. YAML.org's stable v3 receives security fixes; its MIT/Apache-2.0 licensing is compatible. Own typed scalar parsing avoids YAML implicit boolean surprises | A home-grown YAML parser or the current v4 release candidate; revisit v4 when stable |
+| D-68 | Loader takes context and injected environment/file access; CLI arguments are parsed against the same field catalogue without echoing input. `Secret` exposes values only through explicit `Reveal`, and redacts formatting, structured logs, JSON and text marshaling | Configuration loads before logging and must not leak on malformed values, unknown keys or file errors. Secret sources are environment or `_FILE`, mutually exclusive, never YAML or flags | Logging raw parse errors, dumping config values or permitting command-line credentials |
+| D-69 | Peppers are optional until authentication (IR-070), but supplied values must be at least 32 bytes and production rejects `dev-only` values; `ValidatePeppers` supplies the required-secret hook now | Phase 1 defaults remain usable without implementing authentication; the later startup gate has one implementation | Requiring unused credentials to validate the Phase 1 skeleton |
+| D-70 | Batch the current Phase 1 continuation into a phase PR, while retaining task-sized commits, per-task verification and checkpoint pushes | Owner instruction on 2026-09-03: focus on implementation and prepare the proper PR at the end | Interrupting implementation with a separate PR for every task; skipping individual task gates |
+
+### 2.9 Logging bootstrap (IR-012)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-71 | The logger factory takes validated config, a writer and an injected `Now` function; request contexts carry their logger, and `StartRequest` returns a once-only completion handle | Keeps time/output deterministic and gives request owners one completion path, ready for IR-013/IR-014 wiring | A global logger, call-site time reads, or independently emitted completion lines |
+| D-72 | The redaction handler allows only documented metadata names and stable event messages; unknown names/messages, arbitrary objects and raw error values are redacted. Metadata strings are bounded to 512 bytes. Sensitive values must still use `Secret`, and callers must never put content into a metadata field | A key-name denylist alone misses new body/credential shapes. Handler protection covers `With`, groups and records before serialization | Serializing arbitrary maps/structs, forwarding exception strings, or permitting dynamic event text |
+| D-73 | Request completions are always INFO and bypass the ordinary level threshold; the once-only handle returns a write error without retrying. Unavailable usage/cost/overhead fields are null | The canonical request record is required even when ordinary logging is set to warn/error; zero would invent measured usage | Filtering the forensic record, emitting duplicates, or advertising unavailable measurements |
+| D-74 | Phase 1 log outcomes distinguish `success`, `client_error`, `no_provider` and `internal_error` from status and canonical error code | An internal gateway failure must not be mislabeled as failed provider attempts; later phases extend the classifier when their outcomes exist | A generic undocumented `error` value or labeling every 500 as `all_failed` |
+
+### 2.10 HTTP bootstrap (IR-013)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-75 | Server construction accepts explicit public/internal handlers, shared readiness, logger, optional flush hook and shutdown-context factory. Both sockets bind before serving; cancellation marks draining before listener shutdown, drains both servers within one budget, then flushes | Tests can control deadlines without sleeps; signal cancellation must not cancel in-flight request contexts before their grace period. The bounded shutdown context deliberately detaches from the canceled process context | Partially serving after the second bind fails, immediate request cancellation on SIGTERM, or resetting the grace budget per listener |
+| D-76 | Both servers use 5 s ReadHeaderTimeout, 60 s IdleTimeout, configured request timeout for ReadTimeout/WriteTimeout, and configured MaxHeaderBytes; forced shutdown closes both servers and cancels request contexts | Bounds Phase 1 non-streaming connections; application deadlines remain IR-020 and streaming timeout changes remain Phase 9 | Unbounded reads/writes or implementing streaming prematurely |
+| D-77 | Use Prometheus client_golang v1.23.2 (Apache-2.0), the latest release compatible with the Go 1.23 minimum; register Go/process collectors plus the documented build/start gauges in a private registry | ADR-0007 requires Prometheus; the stdlib supplies no Prometheus collector implementation. v1.24.1 requires Go 1.25, so it would silently break the declared minimum | Raising the Go minimum incidentally, hand-writing metrics encoding or using the global registry |
+| D-78 | Bootstrap `/ready` returns only ready/not_ready from the shared readiness gate; default is not ready until IR-018 wires application checks. Unknown public routes retain stdlib 404 until the canonical HTTP surface lands. pprof uses only an explicit internal mux | Provides the lifecycle gate required by IR-013 without claiming API handlers or dependency readiness exist | Fake health/readiness success, duplicate error envelopes or using DefaultServeMux |
+| D-79 | SIGINT and SIGTERM initiate graceful shutdown; normal draining exits 0, deadline/flush/serve failure exits nonzero with sanitized messages. HTTP server diagnostics become a fixed structured event, never raw stdlib text | Operators can distinguish clean shutdown from lost work; stdlib panic diagnostics can contain private data | Silently succeeding after a forced close or leaking raw server errors |
+| D-80 | Transport parsing failures precede the application error renderer: oversized headers receive stdlib plain-text 431 and header-read timeouts close the connection, without a request ID | A malformed or over-limit HTTP request never reaches middleware; IR-013's live 80 KiB header test observes 431 | Claiming every transport error has an application envelope or implementing a second HTTP parser |
+| D-81 | A public router given a nil readiness gate returns the existing 503 not_ready response; NewServer still requires an explicit shared gate | PR #5 review identified a handler panic in direct router use; absence must never signal readiness | Allocating a second gate, returning success or relaxing startup validation |
+
+### 2.11 Strict chat request validation (IR-016)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-82 | Function names in chat tools, tool calls and named tool choices must match `^[A-Za-z0-9_-]{1,64}$`; nested wire objects reject unknown fields while JSON Schema bodies remain opaque JSON objects | The authoritative lifecycle requires a bounded tool-name pattern, and schemas need arbitrary user-defined keywords while protocol objects must fail loudly on typos | Accepting unbounded/provider-specific names, silently ignoring nested fields, or rejecting valid custom JSON Schema keywords |
+
+### 2.12 Health and readiness (IR-018)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-83 | Readiness is a concurrency-safe registry of named `ok`, `degraded`, or `not_ready` checks. Any not-ready or unknown state returns 503; degraded returns 200; draining adds a not-ready lifecycle check and cannot be reversed. `/health` returns only `{"status":"ok"}` | Later phases can publish dependency state without editing the HTTP handler; fail-closed states prevent accidental admission, while the minimal liveness body cannot disclose versions or dependencies | Hard-coded dependency checks in the handler, treating unknown states as healthy, or exposing build/dependency details from liveness |
+
+### 2.13 Supported Go and metrics dependency (IR-025)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-84 | Supersede D-77's version constraint: support Go 1.26 and 1.27, use client_golang v1.24.1 and x/sys v0.47.0, and verify the oldest supported release in CI | Go 1.27 is current stable, so PROJECT_SPEC C4 permits no minimum older than Go 1.26. The dependency upgrade removes GO-2026-5024 and keeps the Prometheus client on its supported line | Preserve the obsolete Go 1.23 contract with a vulnerable dependency, suppress the advisory, or maintain a private dependency fork |
+
+### 2.14 Native Windows test reference (IR-023)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|---------------------|
+| D-85 | Native Windows race tests run on the clean Windows Server 2025 CI reference; a workstation enforcing Smart App Control runs repository tests through Linux or relies on CI | Smart App Control intentionally blocks each new unsigned Go test executable and offers no per-file exception. The CI reference preserves native Windows coverage without reducing workstation protection | Turn off Smart App Control, add broad scanner exclusions, retry failed tests, or claim Linux-only testing covers Windows behavior |
+
+### 2.15 Provider error classification (IR-031)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-86 | IR-031 returns an explicit `KindUnknown` for unclassified failures; IR-038 owns registration and incrementing of `inferroute_provider_unclassified_errors_total` when that kind is observed | Keeps error classification independent of the concrete metrics registry while ensuring unknowns cannot be silently folded into another kind; IR-038 is already the task that owns provider metric registration and attempt instrumentation | Registering a second provider counter inside the classifier, global mutable metric state, or hiding an unclassified failure behind `KindUpstreamError` |
+
+### 2.16 Provider HTTP transport (IR-032)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-87 | The shared provider transport keeps at most 100 idle connections globally and 32 per provider host, with a 90 s idle timeout; the decoded response cap defaults to the documented 16 MiB | Provider calls should reuse TLS connections without leaving an unbounded pool, and the shared factory must carry the global upstream-body limit from the security/API contracts | Go's much smaller default idle pool, an unbounded pool, adapter-specific transport tuning, or the undocumented 10 MiB cap present in the initial PR |
+
+### 2.17 Provider contract testing (IR-033)
+
+| # | Decision | Reason | Alternative rejected |
+|---|----------|--------|----------------------|
+| D-88 | The shared contract package owns a fixed scenario catalogue and all assertions; each adapter supplies only a factory that loads its recorded fixture and exposes normalized wire observations. Phase 2 and Phase 9 streaming cases are separate mandatory groups activated by their owning phases, never per-adapter exemptions | Vendor wire shapes differ, but expected normalized behavior must not. A phase gate keeps the already-documented streaming deferral explicit while preventing adapters from selecting easier cases | Adapter-owned assertions, optional case lists, reflection over vendor JSON, or requiring unimplemented streaming behavior in Phase 2 |
 
 ## 3. Decisions deliberately deferred
 

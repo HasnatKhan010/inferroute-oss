@@ -73,7 +73,7 @@ Summarized obligations, run against **every** adapter:
 | C-01 | Normalizes a successful non-streaming response | C | 2 | Canonical `Response`, `Usage.Source = "provider"` |
 | C-02 | Normalizes a streaming response into `StreamEvent`s | C | 9 | Deltas ordered, terminal event once, usage when requested |
 | C-03 | Maps every documented upstream error to the correct `Kind` | C | 2 | Table of status/body → `Kind`; no `KindUnknown` for documented cases |
-| C-04 | Unclassifiable error | C | 2 | `KindUnknown` + `inferroute_provider_unclassified_errors_total` |
+| C-04 | Unclassifiable error | C | 2 | IR-031 yields explicit `KindUnknown`; IR-038 increments `inferroute_provider_unclassified_errors_total` when it is observed |
 | C-05 | Never retries internally | C | 2 | Fake transport records exactly one attempt |
 | C-06 | Never logs above debug; never logs content | C, S | 2 | Log capture asserts no info+ records and no canary |
 | C-07 | Honors `ctx` cancellation promptly | C | 2 | Returns within the documented bound; upstream connection closed |
@@ -213,16 +213,16 @@ Full list: [../architecture/caching.md §11](../architecture/caching.md).
 | K-04 | Trace context propagation | I | 10 | Incoming `traceparent` continued; outgoing propagated to providers |
 | K-05 | `request_id` in every log line for a request | I | 10 | Asserted over a captured handler |
 | K-06 | **Redaction canary** | S | 10 | Canary appears in no log, metric label, span attribute, or response body |
-| K-07 | Content logging double-flag guard | U, S | 10 | Enabled in production only with both flags; warning emitted |
+| K-07 | Content logging refusal | U, S | 1 | Either content-logging flag set to true fails in every environment; no unsafe override (D-65) |
 | K-08 | Metrics endpoint on the internal listener only | I, S | 10 | `/metrics` absent from the public listener |
 
 ## 12. Configuration and lifecycle
 
 | # | Behavior | Level | Phase | Expected |
 |---|----------|-------|-------|----------|
-| L-01 | Defaults produce a valid config | U | 1 | Startup succeeds with only required secrets set |
+| L-01 | Defaults produce a valid config | U | 1 | Configuration validation succeeds; peppers become required with IR-070 |
 | L-02 | Every invalid value fails fast with a precise message | U | 1 | One case per field; message names the field and the constraint |
-| L-03 | Missing pepper or too-short pepper | U, S | 5 | Startup fails |
+| L-03 | Missing pepper or too-short pepper | U, S | 6 | Authentication startup fails; IR-011 tests the required-secret validation hook and supplied values |
 | L-04 | Provider URL outside the allow-list | U, S | 2 | Startup fails |
 | L-05 | Graceful shutdown | I | 1 | In-flight requests complete; listener closed; usage flushed; exit code 0 |
 | L-06 | Shutdown deadline exceeded | I | 1 | Forced close after the grace period; logged |

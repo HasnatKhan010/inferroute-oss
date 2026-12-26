@@ -77,21 +77,21 @@ Rules:
    degrade rather than propagate.
 4. Streaming uses an idle timeout, not a total-time timeout, for the body: a long
    generation is normal, a stalled connection is not.
-5. `INFERROUTE_SHUTDOWN_TIMEOUT` (default 30 s) must be ≥ the non-streaming request
+5. `INFERROUTE_SHUTDOWN_TIMEOUT` (default 120 s) must be ≥ the non-streaming request
    deadline, or rolling deploys will sever in-flight requests.
 
 ## 3. Retry policy
 
 | Parameter | Env | Default | Notes |
 |-----------|-----|---------|-------|
-| Max attempts per request (total, all providers) | `INFERROUTE_MAX_ATTEMPTS` | 3 | Includes the first attempt |
+| Max attempts per request (total, all providers) | `INFERROUTE_MAX_ATTEMPTS` | 3 | Includes the first attempt <!-- contract-ref max_attempts_default=3 --> |
 | Max retries against the same provider | `INFERROUTE_MAX_SAME_PROVIDER_RETRIES` | 1 | Prevents hammering one sick provider |
 | Backoff base | `INFERROUTE_RETRY_BASE` | 200 ms | |
 | Backoff multiplier | `INFERROUTE_RETRY_MULTIPLIER` | 2.0 | |
 | Backoff cap | `INFERROUTE_RETRY_MAX` | 5 s | |
 | Jitter | — | full jitter (mandatory) | |
 | Respect `Retry-After` | per provider | true | Capped by `max_retry_after` (10 s) |
-| Retry budget | `INFERROUTE_RETRY_BUDGET_RATIO` | 0.20 | Retries ≤ 20% of successful requests in a rolling 60 s window |
+| Retry budget | `INFERROUTE_RETRY_BUDGET_RATIO` | 0.20 | Retries ≤ 20% of successful requests in a rolling 60 s window <!-- contract-ref retry_budget_ratio_default=0.20 --> |
 
 **Full jitter** is normative:
 
@@ -160,7 +160,7 @@ stateDiagram-v2
 | Rolling window | `INFERROUTE_BREAKER_WINDOW` | 30 s |
 | Minimum requests before evaluation | `INFERROUTE_BREAKER_MIN_REQUESTS` | 20 |
 | Failure ratio to open | `INFERROUTE_BREAKER_FAILURE_RATIO` | 0.5 |
-| Open timeout (first) | `INFERROUTE_BREAKER_OPEN_TIMEOUT` | 15 s |
+| Open timeout (first) | `INFERROUTE_BREAKER_OPEN_TIMEOUT` | 15s <!-- contract-ref breaker_open_timeout_default=15s --> |
 | Open timeout backoff | — | ×2 per consecutive open, cap 120 s |
 | Backoff reset after | — | 5 min continuously CLOSED |
 | HALF_OPEN concurrent probes | `INFERROUTE_BREAKER_PROBES` | 3 |

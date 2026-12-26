@@ -120,9 +120,11 @@ func (s *Server) Run(ctx context.Context) error {
 	var runErr error
 	select {
 	case <-ctx.Done():
-	case <-served:
+	case err := <-served:
 		remaining--
-		runErr = ErrServe
+		if err != nil {
+			runErr = ErrServe
+		}
 	}
 	s.deps.Readiness.Drain()
 	// The signal context is canceled. One independent, bounded budget covers

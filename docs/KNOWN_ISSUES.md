@@ -28,7 +28,6 @@ Severity: **S1** breaks correctness, security, or billing · **S2** operationall
 
 | ID | Sev | Issue | Impact | Task | Status |
 |----|-----|-------|--------|------|--------|
-| KI-012 | S4 | The project page passed offline DOM and asset checks. A rendered desktop and mobile review remains outstanding. | Verify wrapping and keyboard focus in a browser. | IR-205 | Open |
 | KI-004 | S3 | The Go adapter passed live on Flash-Lite. gemini-3.8-flash metadata returned 200 but generation timed out or returned overload. A negative authentication probe captured 401. Flash-Lite returned quota 429 without Retry-After on an input-limit probe and allowed the safety test. OpenRouter authentication passed but free generation returned 429. | Use Flash-Lite per ADR-0013 and collect matching Gemini errors for transient rate limits with and without Retry-After, 500, context and safety. Injected faults cannot close this gap. IR-035 passed the shared suite with injected faults and live 3.5 Flash-Lite tool turns. After direct 3.6 generation succeeded, adapter probes hit the response-header timeout. Track OpenRouter separately under #13. | IR-034, IR-035 | Open |
 | KI-005 | S3 | **Repeated contract values required a machine-checkable authority.** IR-004 originally checked links, task definitions, dependencies, and test references only. | Contract values could drift even when the link and identifier checks passed. | IR-024 | Resolved 2026-09-15 — `docs/CONTRACTS.md` declarations and adjacent references cover implemented and explicitly planned values |
 | KI-006 | S4 | **No document has been validated against a running system.** All runbook procedures, troubleshooting tables, deployment steps, and performance targets are designed, not observed. | Commands, metric names, and query shapes may need correction on first real use. Every operational document is marked accordingly. | IR-114, IR-130, IR-150 | Open — expected |
@@ -61,6 +60,7 @@ matters operationally.
 
 | ID | Issue | Resolution | Date |
 |----|-------|-----------|------|
+| KI-012 | Desktop and mobile visual review was pending for the project page. | IR-205 rendered at 320, 390, 768, 1024 and 1440 px. Endpoint switching, keyboard validation, shell selection and mobile menu focus return passed. | 2026-12-29 |
 | KI-011 | A public router constructed directly with a nil readiness gate panicked on `/ready`. | IR-027 checks the pointer and fails closed with the existing 503 response; it does not create a second gate or weaken NewServer validation. The regression first reproduced the panic, then a real HTTP fixture verified status, headers and body. Linux race/coverage and PR CI/security pass. | 2026-09-03 |
 | KI-003 | Initial providers were undecided. | IR-005 records Gemini and OpenRouter in ADR-0009. | 2026-12-26 |
 | KI-007 | Placeholder CODEOWNERS rules named no real account. | IR-009 replaces them with a single all-path owner rule for authenticated account `@HasnatKhan010`; the owner requested sole contributor attribution. Branch protection is explicitly not claimed. The separate legal attribution limitation is AL-13. | 2026-09-02 |

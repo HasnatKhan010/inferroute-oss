@@ -185,7 +185,7 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 ### IR-205 — Publish the InferRoute project page
 
-**Dependencies.** IR-204. Publish only the static site directory through GitHub Pages. Explain current gateway behavior, provide a local quickstart and link to contribution tasks. Verify mobile and desktop layouts, keyboard controls and public access. Remove only branches verified as merged. Preserve unresolved issues.
+**Dependencies.** IR-204. Publish only the static site directory through GitHub Pages. Explain current gateway behavior, provide a local quickstart and link to contribution tasks. Verify mobile and desktop layouts, keyboard controls and public access. Remove only branches verified as merged. Preserve unresolved issues. Refine the responsive design with an illustrated request path, a side-by-side API explorer, a local setup guide and explicit distinctions between verified and planned behavior. Preview examples offline without sending prompts.
 
 ## Phase 1 — Basic Gateway
 

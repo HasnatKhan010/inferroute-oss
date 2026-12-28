@@ -3,91 +3,232 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080f12" />
+    <meta name="theme-color" content="#060a0d" />
     <meta
       name="description"
-      content="Explore InferRoute, an open-source inference gateway in Go. Inspect its OpenAI-compatible endpoints, run it locally and contribute."
+      content="Explore InferRoute, an open-source inference gateway in Go. Try OpenAI-compatible request examples and run the gateway locally without an API key."
     />
-    <title>InferRoute · Open-source inference gateway</title>
+    <meta
+      property="og:title"
+      content="InferRoute — Open-source inference gateway"
+    />
+    <meta
+      property="og:description"
+      content="Explore requests, model discovery and gateway errors. Run InferRoute locally with Go."
+    />
+    <title>InferRoute — Open-source inference gateway</title>
     <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="style.css" />
+    <script defer src="flow.js"></script>
     <script defer src="page.js"></script>
   </head>
-  <body>
-    <a class="skip" href="#overview">Skip to content</a>
+  <body id="overview">
+    <a class="skip" href="#main">Skip to content</a>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#overview"
-          ><img width="35" height="35" alt="" src="mark.svg" />InferRoute</a
+          ><img src="mark.svg" width="35" height="35" alt="" />InferRoute</a
         >
-        <nav aria-label="Main">
-          <a href="#explore">API explorer</a><a href="#start">Quickstart</a
-          ><a href="#contribute">Contribute</a>
+        <nav id="nav" aria-label="Main">
+          <a href="#overview" aria-current="location">Overview</a>
+          <a href="#explore">API explorer</a>
+          <a href="#start">Quickstart</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#contribute">Contribute</a>
         </nav>
-        <a
-          class="button outline"
-          href="https://github.com/HasnatKhan010/inferroute-oss"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M12 1a11 11 0 0 0-3.5 21.4c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.12a10.5 10.5 0 0 1 5.52 0C16.87 5.21 17.79 5.5 17.79 5.5c.6 1.52.22 2.64.11 2.92.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.15-5.04 5.43.4.35.75 1.02.75 2.07v3c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"
-            /></svg
-          >GitHub <span aria-hidden="true">↗</span></a
-        >
+        <div class="utilities">
+          <a
+            class="github"
+            href="https://github.com/HasnatKhan010/inferroute-oss"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 1a11 11 0 0 0-3.5 21.4c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.12a10.5 10.5 0 0 1 5.52 0C16.87 5.21 17.79 5.5 17.79 5.5c.6 1.52.22 2.64.11 2.92.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.15-5.04 5.43.4.35.75 1.02.75 2.07v3c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"
+              />
+            </svg>
+            GitHub
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M6 5h13v13" /></svg
+          ></a>
+          <button
+            id="menu"
+            aria-label="Toggle navigation"
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 8h18M3 16h18" /></svg
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5l14 14M19 5 5 19" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
-    <main id="overview">
-      <div class="wrap hero">
-        <div>
-          <div class="eyebrow"><i></i> Open source · Early development</div>
-          <h1>One gateway.<br /><em>Many models.</em></h1>
-          <p>
-            InferRoute is an OpenAI-compatible inference gateway written in Go.
-            Keep one API in your app while we build routing across model
-            providers.
-          </p>
-          <div class="actions">
-            <a class="button solid" href="#start"
-              >Run locally <span aria-hidden="true">→</span></a
-            ><a
-              class="button outline"
-              href="https://github.com/HasnatKhan010/inferroute-oss/tree/main/docs"
-              >Read the docs <span aria-hidden="true">↗</span></a
-            >
+    <main id="main">
+      <section class="opening">
+        <div class="wrap hero">
+          <div class="intro">
+            <a class="announcement" href="#roadmap"
+              ><span class="dot"></span>In development
+              <span class="divider"></span> View roadmap
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" /></svg
+            ></a>
+            <h1>One gateway.<br /><span>Many models.</span></h1>
+            <p>
+              InferRoute is an open-source inference gateway built in Go. Test
+              OpenAI-compatible requests locally without a provider key.
+            </p>
+            <div class="actions">
+              <a class="ts-button primary" href="#start"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m4 6 6 6-6 6m9-1h7" />
+                </svg>
+                Run locally</a
+              ><a class="ts-button secondary" href="#explore"
+                >Explore the API
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16m-6-6 6 6-6 6" /></svg
+              ></a>
+            </div>
+          </div>
+          <div
+            class="art"
+            role="img"
+            aria-label="Routing concept. Incoming signals converge on the InferRoute gateway, then split into three model routes."
+          >
+            <canvas id="flow" aria-hidden="true"></canvas>
+            <img
+              class="core"
+              width="380"
+              height="380"
+              alt=""
+              src="engine.svg"
+              fetchpriority="high"
+            />
           </div>
         </div>
-        <img
-          class="engine"
-          width="660"
-          height="540"
-          src="engine.svg"
-          alt="Routing concept. One request enters a layered gateway and branches into multiple possible routes."
-        />
+      </section>
+      <div class="facts">
+        <div class="wrap">
+          <a
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/go.mod"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6-5 6 5 6m12-12 5 6-5 6M14 3l-4 18" />
+            </svg>
+            Written in Go</a
+          >
+          <a
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/docs/api/openai-compatibility.md"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"
+              />
+            </svg>
+            OpenAI-compatible</a
+          >
+          <a
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/LICENSE"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6" />
+            </svg>
+            Apache 2.0</a
+          >
+          <a href="#start"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m4 6 6 6-6 6m9-1h7" />
+            </svg>
+            Runs locally</a
+          >
+        </div>
       </div>
-      <section id="explore">
-        <div class="wrap split">
+
+      <section id="explore" class="wrap block">
+        <div class="heading">
           <div>
-            <div class="eyebrow">01 &nbsp;/&nbsp; API explorer</div>
-            <h2>Follow a request.</h2>
-            <p>
-              Choose an endpoint to preview the local gateway’s response. These
-              examples run in your browser without contacting a provider.
-            </p>
-            <div class="choices" aria-label="Endpoint examples" role="group">
-              <button aria-pressed="true" data-id="0"><b>GET</b>/ready</button>
-              <button aria-pressed="false" data-id="1">
-                <b>GET</b>/v1/models
-              </button>
-              <button aria-pressed="false" data-id="2">
-                <b>POST</b>/v1/chat/completions
-              </button>
-            </div>
+            <small
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m4 6 6 6-6 6m9-1h7" />
+              </svg>
+              API explorer</small
+            >
+            <h2>Inspect a request.</h2>
           </div>
-          <div class="panel" aria-live="polite">
-            <div class="strip">
-              <span>Response preview</span><strong id="status">200 OK</strong>
+          <p>
+            Compare local commands with sample responses. Choose the chat
+            endpoint to try a validation error.
+          </p>
+        </div>
+        <div class="workbench">
+          <div class="endpoints" role="group" aria-label="Select an endpoint">
+            <button aria-pressed="true" data-id="0">
+              <b class="">GET</b> /ready</button
+            ><button aria-pressed="false" data-id="1">
+              <b class="">GET</b> /v1/models</button
+            ><button aria-pressed="false" data-id="2">
+              <b class="post">POST</b> /v1/chat/completions</button
+            ><button aria-pressed="false" data-id="3">
+              <b class="">GET</b> /health
+            </button>
+          </div>
+          <div class="panes">
+            <div class="request">
+              <div class="strip">
+                <span id="shellLabel">Request</span
+                ><button
+                  class="copy"
+                  type="button"
+                  data-copy="command"
+                  aria-label="Copy request"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 9h12v12H9zM15 5V3H3v12h2" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <div class="toggle" id="variant" hidden>
+                <label
+                  ><input type="checkbox" id="omit" /> Omit the model
+                  field</label
+                >
+              </div>
+              <pre id="command" tabindex="0">
+curl -i http://127.0.0.1:18080/ready</pre>
+              <div class="trace" aria-hidden="true">
+                <div>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m4 6 6 6-6 6m9-1h7" /></svg
+                  >Client
+                </div>
+                <div>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12h16M9 12l6-7h5M9 12l6 7h5" /></svg
+                  >Gateway
+                </div>
+                <div>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12h5l3-8 4 16 3-8h5" /></svg
+                  ><span id="outcome">Ready</span>
+                </div>
+              </div>
             </div>
-            <pre id="response">
+            <div class="result">
+              <div class="strip">
+                <span>Example</span><strong id="status">200 OK</strong
+                ><button
+                  class="copy"
+                  type="button"
+                  data-copy="response"
+                  aria-label="Copy response"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 9h12v12H9zM15 5V3H3v12h2" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <pre id="response" tabindex="0">
 {
   "status": "ready",
   "checks": {
@@ -95,79 +236,425 @@
     "registry": "ok"
   }
 }</pre>
-            <p id="note">
-              Readiness checks configuration and the model registry. A provider
-              can still be unavailable.
+            </div>
+          </div>
+          <div class="annotation">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12h5l3-8 4 16 3-8h5" />
+            </svg>
+            <p id="note" aria-live="polite">
+              Readiness checks the configuration and registry. Chat still needs
+              a connected provider.
             </p>
           </div>
         </div>
       </section>
-      <section id="start">
-        <div class="wrap split">
+
+      <section class="shade" id="architecture">
+        <div class="wrap block split">
           <div>
-            <div class="eyebrow">02 &nbsp;/&nbsp; Quickstart</div>
-            <h2>Run it on localhost.</h2>
+            <small
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12h16M9 12l6-7h5M9 12l6 7h5" />
+              </svg>
+              Request path</small
+            >
+            <h2>Inside the gateway.</h2>
             <p>
-              Install Git and Go 1.26 or newer. Start the gateway in one
-              terminal and check it from another. No GPU or provider key is
-              required.
+              Follow a chat request from your app to the provider boundary.
+              Select a step to see what happens there.
             </p>
-            <p>
-              On Windows use <code>curl.exe</code>. Stop the gateway with
-              <code>Ctrl+C</code>.
+            <a
+              class="textlink"
+              href="https://github.com/HasnatKhan010/inferroute-oss/tree/main/docs/architecture"
+              >Architecture docs
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 19 19 5M6 5h13v13" /></svg
+            ></a>
+          </div>
+          <div class="route" role="group" aria-label="Request path">
+            <button class="step" aria-expanded="false" aria-controls="desc0">
+              <span class="symbol"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 6-5 6 5 6m12-12 5 6-5 6M14 3l-4 18" /></svg></span
+              ><span>Client</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <p id="desc0" hidden>
+              Your app sends a chat request to /v1/chat/completions with a model
+              ID and messages.
+            </p>
+            <button class="step" aria-expanded="true" aria-controls="desc1">
+              <span class="symbol"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6"
+                  /></svg></span
+              ><span>Validation</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <p id="desc1">
+              The gateway checks the request body, size and required fields. A
+              missing model returns HTTP 400.
+            </p>
+            <button class="step" aria-expanded="false" aria-controls="desc2">
+              <span class="symbol"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"
+                  /></svg></span
+              ><span>Model registry</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <p id="desc2" hidden>
+              The static catalogue exposes ir-chat-large as a logical model. A
+              model listing does not guarantee inference.
+            </p>
+            <button class="step" aria-expanded="false" aria-controls="desc3">
+              <span class="symbol"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16M9 12l6-7h5M9 12l6 7h5" /></svg></span
+              ><span>Provider connection<em>Planned</em></span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <p id="desc3" hidden>
+              Provider adapters are tested separately. A valid chat request
+              currently stops here with HTTP 503 until the gateway connects to a
+              provider.
             </p>
           </div>
-          <div class="panel commands">
-            <div class="strip">
-              01 &nbsp; Start the gateway
-              <button class="copy" data-copy="gateway">Copy</button>
+        </div>
+      </section>
+
+      <section class="wrap block" id="start">
+        <div class="heading">
+          <div>
+            <small
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 2 4 14h7l-1 8 10-13h-7Z" />
+              </svg>
+              Quickstart</small
+            >
+            <h2>Run it on localhost.</h2>
+          </div>
+          <p>
+            Install Git and Go 1.26 or newer. You can try the local gateway
+            without a GPU, an API key or a cloud account.
+          </p>
+        </div>
+        <div class="setup">
+          <div class="setup-nav">
+            <div class="system" role="group" aria-label="Shell">
+              <button aria-pressed="true" data-shell="unix">
+                macOS / Linux</button
+              ><button aria-pressed="false" data-shell="win">PowerShell</button>
             </div>
-            <pre id="gateway">
+            <p>
+              Start the gateway, then run the checks in a second terminal. Both
+              requests should return <code>200 OK</code>.
+            </p>
+            <p>
+              Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the first terminal to stop
+              it.
+            </p>
+          </div>
+          <div class="terminal">
+            <div class="strip">
+              <span
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m4 6 6 6-6 6m9-1h7" />
+                </svg>
+                Start the gateway</span
+              ><button
+                class="copy"
+                type="button"
+                data-copy="gateway"
+                aria-label="Copy gateway setup commands"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 9h12v12H9zM15 5V3H3v12h2" /></svg
+                ><span>Copy</span>
+              </button>
+            </div>
+            <pre id="gateway" tabindex="0">
 git clone https://github.com/HasnatKhan010/inferroute-oss.git
 cd inferroute-oss
 go run ./cmd/gateway -http-addr=127.0.0.1:18080 -metrics-addr=127.0.0.1:19464</pre>
             <div class="strip">
-              02 &nbsp; Check readiness
-              <button class="copy" data-copy="curl">Copy</button>
+              <span
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m4 6 6 6-6 6m9-1h7" />
+                </svg>
+                Check the endpoints</span
+              ><button
+                class="copy"
+                type="button"
+                data-copy="curl"
+                aria-label="Copy endpoint checks"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 9h12v12H9zM15 5V3H3v12h2" /></svg
+                ><span>Copy</span>
+              </button>
             </div>
-            <pre id="curl">curl -i http://127.0.0.1:18080/ready</pre>
+            <pre id="curl" tabindex="0">
+curl -i http://127.0.0.1:18080/ready
+curl -i http://127.0.0.1:18080/v1/models</pre>
           </div>
         </div>
       </section>
-      <section id="contribute">
-        <div class="wrap split">
-          <div>
-            <div class="eyebrow">03 &nbsp;/&nbsp; Community</div>
-            <h2>Build with us.</h2>
+
+      <section id="adapters" class="shade">
+        <div class="wrap block">
+          <div class="heading">
+            <div>
+              <small
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m12 2 10 5.5v10L12 23 2 17.5v-10L12 2Zm0 11v10M2 7.5 12 13l10-5.5m-15-3 10 5.7"
+                  />
+                </svg>
+                Provider adapters</small
+              >
+              <h2>Two ways to talk to a model.</h2>
+            </div>
             <p>
-              Start by testing the quickstart on Linux or macOS. A small
-              documentation fix makes the next contributor’s first run easier.
+              Both adapters have passed live tests independently of the gateway.
+              Follow the verification work on GitHub.
             </p>
           </div>
-          <div class="links">
-            <a
-              href="https://github.com/HasnatKhan010/inferroute-oss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
-              >Good first issues <span aria-hidden="true">↗</span></a
-            >
-            <a
-              href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/CONTRIBUTING.md"
-              >Contributor guide <span aria-hidden="true">↗</span></a
-            >
-            <a
-              href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/docs/ROADMAP.md"
-              >Project roadmap <span aria-hidden="true">↗</span></a
-            >
+          <div class="compare">
+            <article>
+              <div class="glyph">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16M9 12l6-7h5M9 12l6 7h5" />
+                </svg>
+              </div>
+              <h3>Native Gemini</h3>
+              <code>generateContent</code>
+              <p>
+                Gemini 3.1 Flash-Lite completed text generation and a two-turn
+                function call. Some real error responses still need
+                verification.
+              </p>
+              <a
+                class="textlink"
+                href="https://github.com/HasnatKhan010/inferroute-oss/issues/12"
+                >Gemini verification
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </article>
+            <article>
+              <div class="glyph">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"
+                  />
+                </svg>
+              </div>
+              <h3>OpenAI-compatible</h3>
+              <code>Chat Completions</code>
+              <p>
+                Gemini 3.5 Flash-Lite passed a signed tool round trip. Follow-up
+                requests to 3.6 Flash timed out. OpenRouter verification is
+                pending.
+              </p>
+              <a
+                class="textlink"
+                href="https://github.com/HasnatKhan010/inferroute-oss/issues/13"
+                >OpenRouter verification
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 19 19 5M6 5h13v13" /></svg
+              ></a>
+            </article>
           </div>
+        </div>
+      </section>
+      <section id="roadmap" class="wrap block split">
+        <div>
+          <small
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20V10m8 10V4m8 16v-7" />
+            </svg>
+            Roadmap</small
+          >
+          <h2>Where we are.</h2>
+          <p>
+            The next milestone is a complete trip from a local chat request to
+            one provider and back.
+          </p>
+          <a
+            class="textlink"
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/docs/ROADMAP.md"
+            >Full roadmap
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M6 5h13v13" /></svg
+          ></a>
+        </div>
+        <ol class="milestones">
+          <li class="done">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m4 12 5 5L20 6" />
+            </svg>
+            <div>
+              <span>Available</span>
+              <h3>Local HTTP gateway</h3>
+              <p>Health, readiness, model discovery and validation.</p>
+            </div>
+          </li>
+          <li class="now">
+            <div>
+              <span>In progress</span>
+              <h3>Provider integration</h3>
+              <p>Configure credentials and connect the first provider.</p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <span>Planned</span>
+              <h3>Model routing</h3>
+              <p>Resolve aliases and select routes by policy.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+      <section id="faq" class="shade">
+        <div class="wrap block split">
+          <div>
+            <small
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 6v15m0-15Q8 3 2 5v14q6-2 10 2 4-4 10-2V5q-6-2-10 1Z"
+                />
+              </svg>
+              FAQ</small
+            >
+            <h2>Common questions.</h2>
+          </div>
+          <div class="questions">
+            <details>
+              <summary>
+                Why does chat return 503?<svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5v14" />
+                </svg>
+              </summary>
+              <p>
+                The gateway validates requests, but the provider connection is
+                still in development. A valid request currently returns
+                no_provider_available.
+              </p>
+            </details>
+            <details>
+              <summary>
+                Can I use my own API key?<svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5v14" />
+                </svg>
+              </summary>
+              <p>
+                The public demo never asks for keys. Provider credentials belong
+                in local configuration once the gateway supports provider
+                connections.
+              </p>
+            </details>
+            <details>
+              <summary>
+                Where can I see metrics?<svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5v14" />
+                </svg>
+              </summary>
+              <p>
+                The quickstart serves process metrics separately at
+                http://127.0.0.1:19464/metrics. The API uses port 18080.
+              </p>
+            </details>
+            <details>
+              <summary>
+                Is InferRoute ready for production?<svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5v14" />
+                </svg>
+              </summary>
+              <p>
+                InferRoute is in early development. Use it locally to test
+                request handling and contribute to the project. Authentication,
+                rate limiting and production hardening are planned.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap block community" id="contribute">
+        <small
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 1a11 11 0 0 0-3.5 21.4c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.12a10.5 10.5 0 0 1 5.52 0C16.87 5.21 17.79 5.5 17.79 5.5c.6 1.52.22 2.64.11 2.92.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.15-5.04 5.43.4.35.75 1.02.75 2.07v3c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"
+            />
+          </svg>
+          Community</small
+        >
+        <h2>Build InferRoute with us.</h2>
+        <p>
+          Test the quickstart on Linux or macOS, improve an example or help
+          verify provider behavior.
+        </p>
+        <div class="actions">
+          <a
+            class="ts-button primary"
+            href="https://github.com/HasnatKhan010/inferroute-oss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
+            >Good first issues
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M6 5h13v13" /></svg></a
+          ><a
+            class="ts-button secondary"
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/CONTRIBUTING.md"
+            >Contributor guide</a
+          >
         </div>
       </section>
     </main>
-    <footer class="wrap bar">
-      <a class="brand" href="#overview"
-        ><img src="mark.svg" width="29" height="29" alt="" />InferRoute</a
-      ><a
-        href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/LICENSE"
-        >Apache 2.0 license ↗</a
-      >
+    <footer>
+      <div class="wrap bar">
+        <a class="brand" href="#overview"
+          ><img src="mark.svg" width="35" height="35" alt="" />InferRoute</a
+        >
+        <div class="footer-links">
+          <a href="https://github.com/HasnatKhan010/inferroute-oss">GitHub</a
+          ><a
+            href="https://github.com/HasnatKhan010/inferroute-oss/tree/main/docs"
+            >Documentation</a
+          ><a
+            href="https://github.com/HasnatKhan010/inferroute-oss/blob/main/LICENSE"
+            >Apache 2.0</a
+          >
+        </div>
+        <a class="top" href="#overview" aria-label="Back to top"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12 7-7 7 7M12 5v15" /></svg
+        ></a>
+      </div>
     </footer>
+    <div id="toast" role="status"></div>
   </body>
 </html>

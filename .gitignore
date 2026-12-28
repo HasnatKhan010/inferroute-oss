@@ -95,3 +95,6 @@ desktop.ini
 # config/*.yaml             non-secret configuration; secrets come from the environment
 # test/load/RESULTS.md      load-test results are evidence and belong in history
 # go.sum                    checksum database pin; required for reproducible builds
+
+# IR-206 generated browser bundle
+/site/gateway.min.js

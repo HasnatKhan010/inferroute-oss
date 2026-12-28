@@ -228,6 +228,14 @@ and completion counts. Recomputing the total would change an observed 100 to 10.
 These captures supplement the OpenRouter target in ADR-0009. Neither model is a route
 default, and native generateContent fixtures remain separate.
 
+### 2.21 Project site renderer (IR-206)
+
+D-92. Bundle Three.js (MIT) with esbuild (MIT) at site build time and retain the Three.js
+license in the distributed file. This avoids a runtime CDN and keeps development packages
+out of Pages. Use a single browser animation loop for the layer transitions and particles
+instead of adding a second animation dependency. Keep the existing illustration as the
+fallback for unavailable WebGL and data saving. No gateway dependencies change.
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

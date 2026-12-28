@@ -187,6 +187,14 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 **Dependencies.** IR-204. Publish only the static site directory through GitHub Pages. Explain current gateway behavior, provide a local quickstart and link to contribution tasks. Verify mobile and desktop layouts, keyboard controls and public access. Remove only branches verified as merged. Preserve unresolved issues. Refine the responsive design with an illustrated request path, a side-by-side API explorer, a local setup guide and explicit distinctions between verified and planned behavior. Preview examples offline without sending prompts.
 
+### IR-206 — Interactive gateway illustration
+
+**Dependencies.** IR-205. Replace the opening illustration progressively with a real 3D
+gateway, animated request paths and layers that separate on scroll. Offer a touch and
+keyboard walkthrough. Keep native scrolling, reduced motion and the static fallback.
+Build locally hosted assets for GitHub Pages. Test the scene and fallback at desktop and
+phone sizes and retain all existing API examples. No backend or live inference changes.
+
 ## Phase 1 — Basic Gateway
 
 ### IR-010 — Bootstrap the Go module and repository layout

@@ -190,3 +190,26 @@ func newSubject(s providertest.Scenario) (providertest.Subject, error) {
 	client.client.Transport = r
 	return providertest.Subject{Adapter: client, Observe: r.observe, ResponseLimit: limit, CapabilitiesWant: provider.Capabilities{Tools: true, ContextWindow: 1048576, MaxOutputTokens: 65536}}, nil
 }
+
+func TestFlashLiteQuotaCapture(t *testing.T) {
+	data, err := os.ReadFile("testdata/error-429-quota.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := New(config.NewSecret(providertest.CredentialCanary), provider.HTTPClientConfig{})
+	wire := &replay{status: http.StatusTooManyRequests, data: data}
+	client.client.Transport = wire
+	msg := provider.Message{Role: provider.RoleUser, Content: []provider.ContentPart{{Type: provider.PartTypeText, Text: "quota probe"}}}
+	response, err := client.ChatCompletion(t.Context(), &provider.Request{UpstreamModel: "gemini-3.1-flash-lite", Messages: []provider.Message{msg}})
+	var failure *provider.Error
+	if response != nil || !errors.As(err, &failure) || failure.Kind != provider.KindQuotaExceeded || failure.HTTPStatus != http.StatusTooManyRequests {
+		t.Fatal("expected a quota rejection")
+	}
+	if failure.Retryable || failure.RetryAfter != 0 || failure.Code != "" || failure.Message != "" {
+		t.Fatal("unexpected retry or upstream error details")
+	}
+	seen := wire.observe()
+	if seen.Attempts != 1 || !seen.ConnectionClosed {
+		t.Fatal("expected one closed attempt")
+	}
+}

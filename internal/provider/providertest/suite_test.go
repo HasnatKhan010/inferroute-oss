@@ -297,7 +297,7 @@ func toolResponse() *provider.Response {
 	return &provider.Response{Choices: []provider.Choice{{
 		FinishReason: provider.FinishReasonToolCalls,
 		Message: provider.Message{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "call_1", Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{\"key\":\"value\"}`},
+			ID: "call_1", Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{"key":"value"}`},
 		}}},
 	}}}
 }

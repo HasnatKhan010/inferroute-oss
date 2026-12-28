@@ -78,11 +78,7 @@ What this now forces us to do, test, or document.
 | [0006](0006-api-key-storage-hmac-sha256.md) | API keys stored as HMAC-SHA256 digests with a server pepper | Accepted |
 | [0007](0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted |
 | [0008](0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted |
-| 0009 | Initial provider adapters | Proposed — IR-005 |
+| [0009](0009-initial-provider-adapters.md) | Initial provider adapters | Accepted |
 | [0010](0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted |
 | [0011](0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted |
 | [0012](0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted |
-
-ADR-0009 is not yet written because the provider decision has not been made. It is tracked as a
-Phase 0 task, and the work it governs is blocked until it exists. ADR-0012 was decided later but
-takes a higher number because numbers are permanent and never reassigned (rule 1).

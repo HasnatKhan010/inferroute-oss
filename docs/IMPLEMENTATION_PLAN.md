@@ -516,11 +516,11 @@ adapter-specific exemptions without an ADR — an exemption means normalization 
 retries internally fails the suite.
 
 ### IR-034 — Adapter A
-**Description.** First provider adapter (named by ADR-0009), with declared capabilities,
+**Description.** Native Google Gemini adapter (ADR-0009), with declared capabilities,
 recorded fixtures, and full contract-suite compliance.
 **Dependencies.** IR-033, IR-005.
-**Files.** `internal/provider/<a>/{adapter.go,translate.go,classify.go}`,
-`internal/provider/<a>/testdata/`.
+**Files.** `internal/provider/gemini/{adapter.go,translate.go,classify.go}`,
+`internal/provider/gemini/testdata/`.
 **Notes.** Adapters never retry, never log above debug, and never surface upstream bodies to
 clients. Fixtures are captured from the real provider once and scrubbed; hand-written fixtures
 test our imagination, not the provider.
@@ -528,17 +528,14 @@ test our imagination, not the provider.
 **Acceptance.** Suite green; a manual live call is performed once and recorded in the task's
 verification note.
 
-### IR-035 — Adapter B and the generic `openai_compatible` adapter
-**Description.** Second adapter with a materially different wire shape, plus a generic
-OpenAI-compatible adapter for self-hosted endpoints.
+### IR-035 — Generic OpenAI-compatible adapter
+
+**Description.** Verify the generic adapter against OpenRouter using the model in ADR-0009.
 **Dependencies.** IR-033, IR-005.
-**Files.** `internal/provider/<b>/`, `internal/provider/openaicompat/`, both with `testdata/`.
-**Notes.** The generic adapter is also the proof that adding a provider touches nothing outside
-its own package plus registration plus docs. If it cannot be added that way, the abstraction is
-wrong and must be fixed now, not in Phase 4.
-**Tests.** Full contract suite for both.
-**Acceptance.** Both suites green; zero provider-specific conditionals exist outside
-`internal/provider/*` (verified by grep in the task's verification note).
+**Files.** `internal/provider/openaicompat/` including scrubbed real fixtures under `testdata/`.
+**Tests.** Full shared contract suite and one successful live call.
+**Acceptance.** Record both checks and verify by search that vendor conditionals stay inside
+`internal/provider/*`. Keep the adapter reusable for self-hosted endpoints.
 
 ### IR-036 — Provider construction from configuration
 **Description.** Build adapters from config: type → constructor, `credential_ref` resolution

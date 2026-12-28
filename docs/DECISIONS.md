@@ -219,6 +219,14 @@ tool call ID. Never log that value. Plain IDs remain valid for unsigned calls. D
 at the Gemini boundary. The API key travels exclusively in the Google authentication header.
 Keep upstream error details local to classification and return sanitized errors.
 
+### 2.20 Supplemental Chat Completions evidence (IR-035)
+
+D-91. Use the two live Google Chat Completions captures to test generic text parsing.
+Keep the provider-reported token total because it can exceed the sum of visible prompt
+and completion counts. Recomputing the total would change an observed 100 to 10.
+These captures supplement the OpenRouter target in ADR-0009. Neither model is a route
+default, and native generateContent fixtures remain separate.
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

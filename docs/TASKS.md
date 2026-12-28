@@ -42,7 +42,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-002 | 0 | Initialize the repository (git, ignore/attributes, LICENSE, templates) | DONE | IR-001 | `git init -b main`; 54 files committed as `84d818a`. (1) `git status --porcelain` → no output, working tree clean. (2) `git check-ignore -q .env` → rc=0, matched by `.gitignore:12`; `.env.local`, `.env.production`, `*.pem`, `bin/`, `node_modules/`, `coverage.out` also ignored; `.env.example`, `.golangci.yml`, `go.sum`, `test/load/RESULTS.md` → rc=1, i.e. committable (negation verified on exit code, not on `-v` output). (3) CRLF/LF: `git ls-files --eol` → `i/lf w/lf` for all 54 files; no committed blob contains a CR byte; a deliberately CRLF-authored file was normalized to LF in the index on `git add`. LICENSE is the canonical Apache-2.0 text (11 358 bytes, sha256 `cfc7749b…3d30`) per ADR-0012. KI-002 closed. **`CODEOWNERS` is inert** — placeholder owner, tracked as KI-007/IR-009 |
 | IR-003 | 0 | Author the engineering documentation baseline | DONE | — | 45 documents present (`docs/**` + `AGENTS.md`, `CLAUDE.md`, `README.md`); every file in `README.md#documentation` exists and is non-placeholder; all internal links resolve (checked by script, 2026-09-01 — automated check is IR-004, see KI-005) |
 | IR-004 | 0 | Documentation consistency tooling (`make docs-check`) | DONE | IR-001, IR-003 | 2026-09-02: `make docs-check` passes (49 documents, 351 relative links, 92 tasks, 390 test references); an injected missing-document link exits 2 and names its file/line, then passes after removal. Unit fixtures cover duplicate/orphan IDs, missing dependencies, absent test IDs and range members. `GOFLAGS=-work make test cover lint build` passes with the race detector; checker coverage 91.6%, overall 91.1%, lint 0 issues. `govulncheck` v1.7.0 clean; Gitleaks v8.30.1 clean on source/history using the exact placeholder allowance, a synthetic key is rejected. Windows cleanup remains KI-008/IR-023; `-work` is diagnostic only, not its fix. CI wiring remains IR-021. |
-| IR-005 | 0 | Decide the first two provider adapters (Q1) → ADR-0009 | BLOCKED | IR-003 | **Blocked: requires the provider choice and test credentials from the project owner.** ADR-0009 status `Accepted` |
+| IR-005 | 0 | Decide initial provider paths | DONE | IR-003 | Accepted ADR-0009 names native Gemini and OpenRouter via the generic adapter. Q1 links to the decision. Documentation checker passed. |
 | IR-006 | 0 | Decide configuration authority: file vs. database (Q2) → ADR-0010 | DONE | IR-003 | 2026-09-15: ADR-0010 accepted with YAML authoritative through Phase 6 and PostgreSQL authoritative after transactional seed-on-empty in Phase 7. `PROJECT_SPEC.md` Q2 points to the decision; Phase 3/7 roadmap and IR-040/IR-084 scopes state precedence and reload behavior. `make docs-check` passes: 50 documents, 360 relative links, 95 task IDs, 380 test references. `git diff --check` clean. |
 | IR-007 | 0 | Decide the token estimation approach (Q3) → ADR-0011 | DONE | IR-003 | 2026-09-15: ADR-0011 accepted a deterministic text heuristic with per-family real-usage fixtures, a per-sample 0.50–1.50 ratio bound for ≥32-token samples and ≤16-token absolute error below that, plus `unknown` outside verified profiles. Provider usage remains `reported`; estimates remain `estimated` and never appear as exact provider usage. `make docs-check` passes: 51 documents, 364 relative links, 95 task IDs, 380 test references. `git diff --check` clean. |
 | IR-008 | 0 | Confirm retention and partitioning defaults (Q5) | DONE | IR-003 | 2026-09-15: `database/schema.md` and the recorded retention decision confirm at least 90 days for monthly request/usage partitions (90–about 121 days at whole-month granularity), archive-manifest verification before drop, and append-only audit retention of at least 400 days and indefinitely by default. `PROJECT_SPEC.md` Q5 is resolved. Runbook §16 makes the deployment operator accountable and treats missing partitions, export/count/digest mismatches, and read-back failures as detected stop conditions. `make docs-check` passes: 51 documents, 364 relative links, 95 task IDs, 380 test references. `git diff --check` clean. |
@@ -86,8 +86,8 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-031 | 2 | Error classification and `Kind` → client code mapping | DONE | IR-030, IR-015 | 2026-09-20: `go test -race ./internal/provider ./internal/apperr` passes; provider coverage is 100.0% on this branch, `make lint` reports 0 issues, `make docs-check` and `git diff --check` pass. The executed 16-row policy matrix verifies same-provider retry, fallback, breaker participation, client code and HTTP status for every `Kind`; focused cases prove unknown-status classification, compatible status-bound hints, transport cancellation/deadline/network classification, cause wrapping, and malformed-response mapping. GitHub CI 35508537602 and Security 35508537598 are green on 020a0b0, including coverage, minimum-Go, native Windows race, vulnerability and secret scans. The provider-error decision records that IR-031 emits explicit `KindUnknown` and IR-038 owns the corresponding registered metric. |
 | IR-032 | 2 | Outbound HTTP client factory with SSRF controls | DONE | IR-011, IR-030 | 2026-09-20: `go test -race ./internal/provider ./internal/apperr` passes; provider coverage is 98.9%, `make lint` reports 0 issues, `make docs-check` and `git diff --check` pass. Executed tests prove DNS is resolved once and only vetted IP literals are dialed; mixed/private/loopback/link-local/CGNAT/multicast/unspecified answers are refused before dial; metadata redirects return `ErrRedirectDenied`; the configured 16 MiB default and custom decoded-body caps yield `KindMalformedResponse`, remain failed after overflow, and close bodies. Timeout/pool defaults and error paths are covered. GitHub CI 35509044235 and Security 35509044218 are green on 24799fb, including coverage, minimum-Go, native Windows race, vulnerability and secret scans. |
 | IR-033 | 2 | Shared provider contract test suite | DONE | IR-030, IR-031, IR-032 | 2026-09-20: the fixed Phase 2 catalogue passes against the conforming test adapter and rejects deliberate field-normalization, error-classification, internal-retry, capability-declaration, and health-classification defects. Missing factories, adapters, and required observers fail closed; the shared fuzz wrapper executes its bounded seed corpus. `make lint` reports 0 issues, `make docs-check` and `git diff --check` pass. GitHub CI 35523824784 and Security 35523824818 are green on 299b296: race unit tests, 97.1% `providertest` coverage, 90.0% overall coverage, minimum-Go build/tests, native Windows race tests, Linux/Windows vulnerability checks, and secret scanning all passed. |
-| IR-034 | 2 | Adapter A | PLANNED | IR-033, IR-005 | Contract suite green + one recorded live call |
-| IR-035 | 2 | Adapter B + generic `openai_compatible` adapter | PLANNED | IR-033, IR-005 | Both suites green; no provider conditionals outside `internal/provider/*` |
+| IR-034 | 2 | Native Gemini adapter | BLOCKED | IR-033, IR-005 | KI-004 requires real fixtures and live verification |
+| IR-035 | 2 | Generic OpenAI-compatible adapter via OpenRouter | BLOCKED | IR-033, IR-005 | KI-004 requires real fixtures and live verification |
 | IR-036 | 2 | Provider construction from config, credential refs, URL allow-list | PLANNED | IR-034, IR-035, IR-011 | L-04; disallowed `base_url` fails startup; no credential in any output |
 | IR-037 | 2 | Wire the single-provider request path (replaces the `503`) | PLANNED | IR-036, IR-017 | A-19, A-20, A-25; a real completion recorded end to end |
 | IR-038 | 2 | Provider metrics and attempt spans | PLANNED | IR-037 | K-01 (provider subset), K-02, K-03; no content in any attribute |
@@ -200,26 +200,8 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 
 ## Currently actionable
 
-Tasks whose dependencies are satisfied, in the order they should be taken:
-
-1. **IR-006, IR-007, IR-008** — the three decisions that do not need external input. Making them
-   now prevents rework in Phases 3, 7, and 8.
-2. **IR-009 is DONE** — repository conventions and the real `CODEOWNERS` owner are recorded.
-3. **IR-023** — diagnose Windows executable cleanup failures; the race-test checks remain enabled.
-4. **IR-014 and IR-015** — request IDs/recovery and canonical errors; configuration (IR-011),
-   structured logging (IR-012) and listeners (IR-013) are complete. Continue on `feat/IR-011-phase-1-gateway`;
-   the owner requested checkpoint pushes and a phase PR after implementation (D-70).
-5. **IR-024** — cross-document value checking after the completed IR-004 link/identifier checks.
-
-**IR-010 and IR-004 are `DONE`.** Continue from their implementations; do not recreate them.
-
-**IR-001 and IR-002 are `DONE`** — the toolchain is installed and verified and the repository is
-under version control, so from here on every acceptance criterion is checkable by execution and
-every change has history.
-
-**IR-005** is blocked on a decision only the project owner can make (which providers, and which
-credentials are available for contract testing). It blocks IR-034 and IR-035, but not IR-030–IR-033
-— the abstraction and its contract suite are deliberately built before any concrete adapter.
+IR-034 and IR-035 each need working test credentials for live fixture capture (KI-004).
+See [ADR-0009](adr/0009-initial-provider-adapters.md) for the selected paths.
 
 ## Deferred and out of scope
 

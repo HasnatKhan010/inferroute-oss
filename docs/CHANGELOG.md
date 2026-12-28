@@ -170,7 +170,7 @@ complete and the production deployment has been validated per
 - The repository is hosted on GitHub; IR-021 adds automated verification. Branch protection has
   not been configured. `CODEOWNERS` names the real owner (IR-009); a legal copyright-holder
   declaration remains absent (AL-13).
-- The initial-provider decision remains open and blocks concrete Phase 2 adapters (KI-003).
+- IR-005 resolved provider selection. Live provider fixtures remain blocked on test credentials (KI-004).
   Configuration authority and token estimation are resolved by ADR-0010 and ADR-0011.
 - No operational procedure, metric name, query, or performance target in these documents has been
   validated against a running system (KI-006). They are designs.

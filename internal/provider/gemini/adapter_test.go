@@ -8,15 +8,27 @@ import (
 	"inferroute/internal/config"
 	"inferroute/internal/provider"
 	"inferroute/internal/provider/providertest"
-	"io"
+
 	"net/http"
 	"os"
 	"testing"
 )
 
+type observedBody struct {
+	*bytes.Reader
+	closed bool
+}
+
+func (b *observedBody) Close() error {
+	b.closed = true
+	return nil
+}
+
 type captureTransport struct {
-	body  []byte
-	calls int
+	response *observedBody
+	status   int
+	body     []byte
+	calls    int
 }
 
 func (c *captureTransport) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -30,7 +42,11 @@ func (c *captureTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if json.NewDecoder(r.Body).Decode(&wire) != nil || r.Method != http.MethodPost || r.URL.Host != "generativelanguage.googleapis.com" || r.URL.Path != "/v1beta/models/gemini-3.8-flash:generateContent" || r.URL.RawQuery != "" || r.Header.Get("x-goog-api-key") != providertest.CredentialCanary || len(wire.Contents) != 1 || wire.Contents[0].Role != "user" {
 		return nil, errors.New("unexpected wire request")
 	}
-	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(c.body))}, nil
+	if c.status == 0 {
+		c.status = http.StatusOK
+	}
+	c.response = &observedBody{Reader: bytes.NewReader(c.body)}
+	return &http.Response{StatusCode: c.status, Body: c.response}, nil
 }
 
 func TestRecordedCompletion(t *testing.T) {
@@ -46,6 +62,9 @@ func TestRecordedCompletion(t *testing.T) {
 	resp, err := c.ChatCompletion(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !transport.response.closed {
+		t.Fatal("success body left open")
 	}
 	if transport.calls != 1 || len(resp.Choices) != 1 || resp.Choices[0].FinishReason != provider.FinishReasonStop || resp.Choices[0].Message.Content[0].Text != "[redacted]" {
 		t.Fatal("unexpected normalized choice")
@@ -109,5 +128,44 @@ func TestTruncatedCapture(t *testing.T) {
 	var normalized *provider.Error
 	if !errors.As(err, &normalized) || normalized.Kind != provider.KindMalformedResponse {
 		t.Fatal("expected normalized malformed response")
+	}
+}
+
+func TestFailurePaths(t *testing.T) {
+	ctx := context.Background()
+	client := New(config.NewSecret(""), provider.HTTPClientConfig{})
+	msg := provider.Message{Role: provider.RoleUser, Content: []provider.ContentPart{{Type: provider.PartTypeText, Text: "test"}}}
+	req := &provider.Request{UpstreamModel: "gemini-3.8-flash", Messages: []provider.Message{msg}}
+	check := func(kind provider.Kind) {
+		t.Helper()
+		_, err := client.ChatCompletion(ctx, req)
+		var pe *provider.Error
+		if !errors.As(err, &pe) || pe.Kind != kind {
+			t.Fatalf("expected %v, got %v", kind, err)
+		}
+	}
+	check(provider.KindAuth)
+	client.key = config.NewSecret(providertest.CredentialCanary)
+	tr := &captureTransport{status: http.StatusServiceUnavailable}
+	client.client.Transport = tr
+	check(provider.KindOverloaded)
+	if !tr.response.closed {
+		t.Fatal("error body left open")
+	}
+	tr.status = http.StatusTooManyRequests
+	check(provider.KindRateLimit)
+	client.key = config.NewSecret("invalid-for-test")
+	check(provider.KindNetwork)
+	req.Messages[0].Role = provider.RoleSystem
+	check(provider.KindInvalidRequest)
+	req.Messages = append(req.Messages, msg)
+	req.Messages[1].Role = provider.RoleSystem
+	check(provider.KindUnsupported)
+	req.Messages[1].Role = provider.RoleTool
+	check(provider.KindUnsupported)
+	req.Messages[1].Content = nil
+	check(provider.KindUnsupported)
+	if tr.calls != 3 {
+		t.Fatal("unexpected attempt count")
 	}
 }

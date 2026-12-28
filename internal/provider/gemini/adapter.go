@@ -51,7 +51,7 @@ func (c *Client) ChatCompletion(ctx context.Context, req *provider.Request) (*pr
 	}
 	call.Header.Set("Content-Type", "application/json")
 	call.Header.Set("x-goog-api-key", c.key.Reveal())
-	resp, err := c.client.Do(call)
+	resp, err := c.client.Do(call) //nolint:bodyclose // ReadBoundedResponse below owns and closes the body on every path.
 	if err != nil {
 		return nil, provider.ClassifyTransport(name, model, err)
 	}

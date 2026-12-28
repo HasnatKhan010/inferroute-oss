@@ -7,7 +7,10 @@ signatures and error messages are excluded or replaced with stable test values.
 - `lite-model.json`, `tool-*.json` and `length-*.json` come from gemini-3.1-flash-lite.
 - `health.json` comes from a one-item models list.
 - `auth.json` is Google's HTTP 400 invalid-key response. The numbered error files
-  preserve status and code for HTTP 400, 403, 404 and 503.
+  preserve status and code for HTTP 400, 401, 403, 404 and 503.
+  The 401 came from a generateContent call to gemini-3.8-flash using an invalid
+  test bearer token without an API key. The shared unauthorized case replays
+  this response. Health authentication still exercises the invalid-key 400.
 
 ## Verification gaps
 

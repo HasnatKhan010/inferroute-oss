@@ -131,7 +131,10 @@ func newSubject(s providertest.Scenario) (providertest.Subject, error) {
 		file = "tool-gemini-3.1-flash-lite"
 	case providertest.ScenarioMaxTokens:
 		file = "length-gemini-3.1-flash-lite"
-	case providertest.ScenarioUnauthorized, providertest.ScenarioHealthAuth, providertest.ScenarioCredential:
+	case providertest.ScenarioUnauthorized:
+		file = "error-401"
+		r.status = http.StatusUnauthorized
+	case providertest.ScenarioHealthAuth, providertest.ScenarioCredential:
 		file = "auth"
 		r.status = http.StatusBadRequest
 	case providertest.ScenarioUnavailable, providertest.ScenarioOverloaded, providertest.ScenarioHealthUnavailable:

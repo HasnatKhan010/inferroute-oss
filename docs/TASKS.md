@@ -53,6 +53,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-202 | 0 | Add a sample readiness response to the README | PLANNED | IR-199 | Compare with live /ready JSON |
 | IR-203 | 0 | Document a quickstart port conflict workaround | PLANNED | IR-199 | Verify both endpoints on alternate ports |
 | IR-204 | 0 | Illustrate the gateway quickstart and contributor paths | DONE | IR-200 | SVG parsed, GitHub Markdown contains banner, diagram block and issue links. Documentation checker passed. |
+| IR-205 | 0 | Publish the project overview on GitHub Pages | IN_PROGRESS | IR-204 | Offline DOM checks passed for three endpoints, two copy buttons, links and SVG assets. KI-012 tracks visual review. |
 
 ## Phase 1 — Basic Gateway
 

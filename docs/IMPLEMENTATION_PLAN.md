@@ -183,6 +183,10 @@ the solo contributor and per-task push workflow follows the owner's 2026-09-02 i
 
 **Dependencies.** IR-200. Add an accessible banner, a request flow diagram and links to beginner tasks. Preserve quickstart commands and anchors. Check GitHub rendering, SVG markup and documentation links.
 
+### IR-205 — Publish the InferRoute project page
+
+**Dependencies.** IR-204. Publish only the static site directory through GitHub Pages. Explain current gateway behavior, provide a local quickstart and link to contribution tasks. Verify mobile and desktop layouts, keyboard controls and public access. Remove only branches verified as merged. Preserve unresolved issues.
+
 ## Phase 1 — Basic Gateway
 
 ### IR-010 — Bootstrap the Go module and repository layout

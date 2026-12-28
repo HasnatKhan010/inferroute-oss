@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#running-it"><strong>Quickstart</strong></a> ·
+  <a href="https://hasnatkhan010.github.io/inferroute-oss/"><strong>Project website</strong></a> · <a href="#running-it"><strong>Quickstart</strong></a> ·
   <a href="#request-flow">Request flow</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
   <a href="#documentation">Docs</a> ·

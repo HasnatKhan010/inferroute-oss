@@ -2,13 +2,13 @@
 package openaicompat
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"inferroute/internal/provider"
+	"strings"
 )
 
-// parseResponse handles one non-streaming text choice. Reject other shapes
-// until their translation is verified rather than silently dropping tool calls.
 func parseResponse(model string, body []byte) (*provider.Response, error) {
 	var wire struct {
 		ID      string
@@ -17,11 +17,7 @@ func parseResponse(model string, body []byte) (*provider.Response, error) {
 		Choices []struct {
 			Index   int
 			Finish  provider.FinishReason `json:"finish_reason"`
-			Message struct {
-				Role    provider.Role
-				Content string
-				Tools   []json.RawMessage `json:"tool_calls"`
-			}
+			Message message
 		}
 		Usage struct {
 			Prompt     *int `json:"prompt_tokens"`
@@ -35,7 +31,46 @@ func parseResponse(model string, body []byte) (*provider.Response, error) {
 	}
 	choice := wire.Choices[0]
 	msg := choice.Message
-	if choice.Index != 0 || choice.Finish != provider.FinishReasonStop || msg.Role != provider.RoleAssistant || msg.Content == "" || len(msg.Tools) != 0 {
+	if choice.Index != 0 || msg.Role != provider.RoleAssistant {
+		return nil, malformed
+	}
+	normalized := provider.Message{Role: msg.Role}
+	if msg.Content != "" {
+		normalized.Content = []provider.ContentPart{{Type: provider.PartTypeText, Text: msg.Content}}
+	}
+	if len(msg.Calls) > 0 && choice.Finish != provider.FinishReasonToolCalls {
+		return nil, malformed
+	}
+	switch choice.Finish {
+	case provider.FinishReasonStop:
+		if msg.Content == "" {
+			return nil, malformed
+		}
+	case provider.FinishReasonLength:
+	case provider.FinishReasonToolCalls:
+		if len(msg.Calls) != 1 {
+			return nil, malformed
+		}
+		t := msg.Calls[0]
+		var args map[string]json.RawMessage
+		if t.ID == "" || t.Type != functionType || t.Function.Name == "" || json.Unmarshal([]byte(t.Function.Arguments), &args) != nil || args == nil {
+			return nil, malformed
+		}
+		var sig string
+		if t.Extra != nil {
+			sig = t.Extra.Google.Signature
+		}
+		if sig != "" || strings.HasPrefix(t.ID, prefix) {
+			t.ID = prefix + base64.RawURLEncoding.EncodeToString([]byte(t.ID)) + ":" + sig
+		}
+		encoded, err := json.Marshal(args)
+		if err != nil {
+			return nil, malformed
+		}
+		normalized.ToolCalls = []provider.ToolCall{{ID: t.ID, Type: t.Type, Function: provider.ToolCallFunction{Name: t.Function.Name, Arguments: string(encoded)}}}
+	case "content_filter":
+		return nil, failure(model, provider.KindContentFilter)
+	default:
 		return nil, malformed
 	}
 	u := wire.Usage
@@ -48,6 +83,6 @@ func parseResponse(model string, body []byte) (*provider.Response, error) {
 	if u.Total != nil {
 		usage.Source = provider.UsageSourceReported
 	}
-	normalized := provider.Message{Role: msg.Role, Content: []provider.ContentPart{{Type: provider.PartTypeText, Text: msg.Content}}}
+
 	return &provider.Response{UpstreamID: wire.ID, UpstreamModel: wire.Model, Choices: []provider.Choice{{Message: normalized, FinishReason: choice.Finish}}, Usage: usage}, nil
 }

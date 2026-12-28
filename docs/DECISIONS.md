@@ -31,11 +31,12 @@ Rules:
 | [0006](adr/0006-api-key-storage-hmac-sha256.md) | API keys stored as HMAC-SHA256 digests with a server pepper | Accepted | Auth path, key format, rotation and compromise procedures |
 | [0007](adr/0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted | Instrumentation, dashboards, alerting |
 | [0008](adr/0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted | Package structure, `depguard` rules |
-| [0009](adr/0009-initial-provider-adapters.md) | Initial provider adapters | Accepted (Gemini model superseded by ADR-0013) — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
+| [0009](adr/0009-initial-provider-adapters.md) | Initial provider adapters | Accepted (targets updated by ADR-0013 and ADR-0014) — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
 | [0010](adr/0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted | Registry loading, reload semantics, Phase 7 scope |
 | [0011](adr/0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted | Usage accuracy, `usage_source` labeling, tpm limiting |
 | [0012](adr/0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted | Distribution and contribution terms; which dependency licenses are acceptable |
 | [0013](adr/0013-gemini-verification-model.md) | Gemini verification model | Accepted | IR-034 and IR-040 |
+| [0014](adr/0014-compatible-verification.md) | Generic adapter verification | Accepted | IR-035 |
 
 The remaining `Proposed` record must be decided before the work it constrains starts. It is tracked
 as a Phase 0 task; concrete provider adapters may not be built around an assumed answer. ADR-0012 is
@@ -221,7 +222,7 @@ Keep upstream error details local to classification and return sanitized errors.
 
 ### 2.20 Supplemental Chat Completions evidence (IR-035)
 
-D-91. Use the two live Google Chat Completions captures to test generic text parsing.
+D-91 (verification scope superseded by ADR-0014). Use the two live Google Chat Completions captures to test generic text parsing.
 Keep the provider-reported token total because it can exceed the sum of visible prompt
 and completion counts. Recomputing the total would change an observed 100 to 10.
 These captures supplement the OpenRouter target in ADR-0009. Neither model is a route

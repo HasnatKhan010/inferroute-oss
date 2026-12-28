@@ -78,8 +78,9 @@ What this now forces us to do, test, or document.
 | [0006](0006-api-key-storage-hmac-sha256.md) | API keys stored as HMAC-SHA256 digests with a server pepper | Accepted |
 | [0007](0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted |
 | [0008](0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted |
-| [0009](0009-initial-provider-adapters.md) | Initial provider adapters | Accepted (Gemini model superseded by ADR-0013) |
+| [0009](0009-initial-provider-adapters.md) | Initial provider adapters | Accepted (targets updated by ADR-0013 and ADR-0014) |
 | [0010](0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted |
 | [0011](0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted |
 | [0012](0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted |
 | [0013](0013-gemini-verification-model.md) | Gemini verification model | Accepted |
+| [0014](0014-compatible-verification.md) | Generic adapter verification | Accepted |

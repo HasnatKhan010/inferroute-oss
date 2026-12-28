@@ -530,7 +530,7 @@ verification note.
 
 ### IR-035 — Generic OpenAI-compatible adapter
 
-**Description.** Verify the generic adapter against OpenRouter using the model in ADR-0009.
+**Description.** Verify both Gemini Chat Completions targets in ADR-0014. Track OpenRouter independently in issue #13.
 **Dependencies.** IR-033, IR-005.
 **Files.** `internal/provider/openaicompat/` including scrubbed real fixtures under `testdata/`.
 **Tests.** Full shared contract suite and one successful live call.

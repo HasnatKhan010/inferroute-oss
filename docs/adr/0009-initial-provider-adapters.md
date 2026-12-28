@@ -1,6 +1,6 @@
 # ADR-0009 — Initial provider adapters
 
-Status: Accepted (Gemini model superseded by [ADR-0013](0013-gemini-verification-model.md))
+Status: Accepted (IR-035 verification superseded by [ADR-0014](0014-compatible-verification.md), Gemini model superseded by [ADR-0013](0013-gemini-verification-model.md))
 Task: IR-005
 
 ## Context

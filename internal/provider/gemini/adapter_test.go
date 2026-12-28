@@ -8,7 +8,6 @@ import (
 	"inferroute/internal/config"
 	"inferroute/internal/provider"
 	"inferroute/internal/provider/providertest"
-
 	"net/http"
 	"os"
 	"testing"

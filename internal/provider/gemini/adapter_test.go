@@ -65,7 +65,7 @@ func TestRecordedCompletion(t *testing.T) {
 	if !transport.response.closed {
 		t.Fatal("success body left open")
 	}
-	if transport.calls != 1 || len(resp.Choices) != 1 || resp.Choices[0].FinishReason != provider.FinishReasonStop || resp.Choices[0].Message.Content[0].Text != "[redacted]" {
+	if transport.calls != 1 || len(resp.Choices) != 1 || resp.Choices[0].FinishReason != provider.FinishReasonStop || resp.Choices[0].Message.Content[0].Text != "contract response" {
 		t.Fatal("unexpected normalized choice")
 	}
 	usage := resp.Usage
@@ -161,9 +161,9 @@ func TestFailurePaths(t *testing.T) {
 	req.Messages[1].Role = provider.RoleSystem
 	check(provider.KindUnsupported)
 	req.Messages[1].Role = provider.RoleTool
-	check(provider.KindUnsupported)
+	check(provider.KindInvalidRequest)
 	req.Messages[1].Content = nil
-	check(provider.KindUnsupported)
+	check(provider.KindInvalidRequest)
 	if tr.calls != 3 {
 		t.Fatal("unexpected attempt count")
 	}

@@ -209,6 +209,15 @@ real alternative.
 
 D-89 supersedes D-61 for public development. Contributors use their own Git identity and submit changes through forks. The owner reviews changes and merges after checks pass. This preserves authorship as participation expands beyond the original solo workflow.
 
+### 2.19 Gemini non-streaming adapter (IR-034)
+
+D-90. The client probes the models list with a one-item page and uses injected per-model
+capability declarations. Streaming stays unsupported until Phase 9. Preserve native function
+IDs and opaque thought signatures across tool turns by encoding signed pairs in the normalized
+tool call ID. Never log that value. Plain IDs remain valid for unsigned calls. Decode only
+at the Gemini boundary. The API key travels exclusively in the Google authentication header.
+Keep upstream error details local to classification and return sanitized errors.
+
 ## 3. Decisions deliberately deferred
 
 | Question | Deferred until | Why not now |

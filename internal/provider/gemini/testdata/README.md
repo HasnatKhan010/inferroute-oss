@@ -1,0 +1,19 @@
+# Gemini replay evidence
+
+Only sanitized response fields are stored. Credentials, generated text, real identifiers,
+signatures and error messages are excluded or replaced with stable test values.
+
+- `model.json` and `success.json` come from gemini-3.8-flash metadata and direct generation.
+- `lite-model.json`, `tool-*.json` and `length-*.json` come from gemini-3.1-flash-lite.
+- `health.json` comes from a one-item models list.
+- `auth.json` is Google's HTTP 400 invalid-key response. The numbered error files
+  preserve status and code for HTTP 400, 403, 404 and 503.
+
+## Verification gaps
+
+The fault-injection run uses these bodies to test transport resets, truncation, size limits,
+HTTP 429 with and without a retry hint, 500 and an unknown status. It alters a 400 status
+field for context classification, changes a finish reason for safety handling and injects
+a credential canary for redaction. Those mutations establish local behavior only.
+The real-capture requirement remains open under KI-004. Replace simulated error cases
+with matching scrubbed responses before declaring IR-034 complete.

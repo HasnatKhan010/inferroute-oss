@@ -1,0 +1,36 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "functionCall": {
+              "args": {
+                "key": "value"
+              },
+              "id": "call_1",
+              "name": "lookup"
+            }
+          }
+        ],
+        "role": "model"
+      },
+      "finishMessage": "Model generated function call(s).",
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-3.1-flash-lite",
+  "usageMetadata": {
+    "candidatesTokenCount": 14,
+    "promptTokenCount": 37,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 37
+      }
+    ],
+    "serviceTier": "standard",
+    "totalTokenCount": 51
+  }
+}

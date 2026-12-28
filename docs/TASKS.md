@@ -54,6 +54,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-203 | 0 | Document a quickstart port conflict workaround | PLANNED | IR-199 | Verify both endpoints on alternate ports |
 | IR-204 | 0 | Illustrate the gateway quickstart and contributor paths | DONE | IR-200 | SVG parsed, GitHub Markdown contains banner, diagram block and issue links. Documentation checker passed. |
 | IR-205 | 0 | Publish the project overview on GitHub Pages | DONE | IR-204 | Published via GitHub Pages. Redesign reviewed at five widths from 320 to 1440 px. Verified four endpoint previews, keyboard navigation, both shell options and all four copy payloads. KI-012 resolved. |
+| IR-206 | 0 | Interactive 3D gateway on the project site | DONE | IR-205 | Built the local Pages bundle. Verified five viewport widths, simulated touch, keyboard controls, reduced motion, fallback and the three-step request trace. |
 
 ## Phase 1 — Basic Gateway
 

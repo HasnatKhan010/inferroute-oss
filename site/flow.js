@@ -1,4 +1,4 @@
-// Static fibre paths. Redraw only when the illustration changes size.
+// Keep a static first frame on data-saving devices and if WebGL fails.
 (() => {
   const canvas = document.getElementById("flow");
   const ctx = canvas.getContext("2d");
@@ -92,4 +92,18 @@
     }
   }
   new ResizeObserver(paint).observe(canvas);
+  if (navigator.connection?.saveData || !window.IntersectionObserver) return;
+  const scene = document.getElementById("scene");
+  const context = scene.getContext("webgl2", {
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  if (!context) return;
+  import("./gateway.min.js")
+    .then((module) => module.mount(scene, context))
+    .catch(() => {
+      // Leave the original projection and all page content usable.
+      scene.remove();
+    });
 })();

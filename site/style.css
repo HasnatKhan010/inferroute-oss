@@ -341,6 +341,154 @@ p {
     transparent
   );
 }
+#scene,
+.interactive #flow,
+.interactive .core {
+  visibility: hidden;
+}
+.interactive #scene {
+  visibility: visible;
+}
+.art .rotate {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 1;
+  left: 48%;
+  top: 45%;
+  width: 42%;
+  height: 64%;
+  transform: translate(-50%, -50%);
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  border-radius: 34%;
+  -webkit-tap-highlight-color: transparent;
+}
+.rotate:active {
+  cursor: grabbing;
+}
+.scene-controls,
+.trace-caption {
+  position: absolute;
+  left: 48%;
+  transform: translateX(-50%);
+  z-index: 3;
+  border: 1px solid #314440;
+  background: #0b1519f5;
+  border-radius: 14px;
+  color: #deeae8;
+  box-shadow: 0 10px 28px #02090955;
+}
+.scene-controls {
+  top: 82%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  pointer-events: auto;
+}
+.scene-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 540;
+  white-space: nowrap;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 10px;
+}
+.scene-controls svg {
+  height: 17px;
+  width: 17px;
+  color: var(--mint);
+}
+.scene-controls button:hover,
+.scene-controls button[aria-pressed="true"] {
+  background: #17322e;
+  color: #bcffec;
+}
+#motion svg {
+  height: 16px;
+  width: 16px;
+  stroke-width: 2.8;
+  color: #c6dad7;
+}
+#motion.paused svg:first-child,
+#motion:not(.paused) svg:last-child {
+  display: none;
+}
+.trace-caption {
+  top: 2%;
+  width: min(395px, 70%);
+  padding: 10px 15px;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.trace-caption strong {
+  font: inherit;
+  font-weight: 630;
+}
+.art.tracing #scene {
+  transform: translateY(4%) scale(0.85);
+}
+@media (max-width: 1120px) {
+  .scene-controls {
+    top: 83%;
+  }
+  .trace-caption {
+    top: -7%;
+    width: 55%;
+  }
+  .art.tracing #scene {
+    transform: translateY(3%) scale(0.82);
+  }
+}
+@media (max-width: 940px) {
+  .scene-controls button {
+    font-size: 13px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .trace-caption {
+    font-size: 13px;
+    top: -10%;
+  }
+}
+@media (max-width: 760px) {
+  .art.interactive {
+    margin-bottom: 43px;
+  }
+  .art .scene-controls {
+    top: 86%;
+    left: 50%;
+  }
+  .trace-caption {
+    top: 0;
+    width: min(72%, 370px);
+  }
+  .art.tracing #scene {
+    transform: translateY(8%) scale(0.8);
+  }
+}
+@media (max-width: 420px) {
+  .scene-controls button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .trace-caption {
+    top: 0;
+    font-size: 12px;
+    width: 76%;
+  }
+  .art.tracing #scene {
+    transform: translateY(9%) scale(0.75);
+  }
+}
 .core {
   position: absolute;
   top: 50%;
@@ -1259,7 +1407,7 @@ footer .brand {
   .core {
     animation: rise 0.85s cubic-bezier(0.16, 0.76, 0.24, 1);
   }
-  .art canvas {
+  .art #flow {
     animation: unfold 1.15s ease-out;
   }
   @keyframes rise {

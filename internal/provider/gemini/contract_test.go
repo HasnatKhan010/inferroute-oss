@@ -124,7 +124,7 @@ func (r *replay) decode(data []byte) error {
 
 func newSubject(s providertest.Scenario) (providertest.Subject, error) {
 	r := &replay{scenario: s, status: http.StatusOK}
-	file := "success"
+	file := "text-gemini-3.1-flash-lite"
 	var limit int64
 	switch s {
 	case providertest.ScenarioToolCall:

@@ -200,7 +200,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 
 ## Currently actionable
 
-IR-034 needs a successful Go call on the ADR-0009 model and matching error captures. IR-035 has authenticated key access but the selected free model returned HTTP 429 (KI-004).
+IR-034 passed live on the [ADR-0013](adr/0013-gemini-verification-model.md) model and needs matching error captures. IR-035 has authenticated key access but the selected free model returned HTTP 429 (KI-004).
 See [ADR-0009](adr/0009-initial-provider-adapters.md) for the selected paths.
 
 ## Deferred and out of scope

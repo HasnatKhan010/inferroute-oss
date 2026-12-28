@@ -31,10 +31,11 @@ Rules:
 | [0006](adr/0006-api-key-storage-hmac-sha256.md) | API keys stored as HMAC-SHA256 digests with a server pepper | Accepted | Auth path, key format, rotation and compromise procedures |
 | [0007](adr/0007-otel-tracing-prometheus-metrics.md) | OpenTelemetry for traces, Prometheus for metrics | Accepted | Instrumentation, dashboards, alerting |
 | [0008](adr/0008-repository-layout-and-module-boundaries.md) | Single Go module, `internal/` layout, one-way dependencies | Accepted | Package structure, `depguard` rules |
-| [0009](adr/0009-initial-provider-adapters.md) | Initial provider adapters | Accepted — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
+| [0009](adr/0009-initial-provider-adapters.md) | Initial provider adapters | Accepted (Gemini model superseded by ADR-0013) — IR-005 | Which two adapters Phase 2 ships; contract fixtures |
 | [0010](adr/0010-configuration-authority.md) | PostgreSQL becomes registry authority after YAML bootstrap | Accepted | Registry loading, reload semantics, Phase 7 scope |
 | [0011](adr/0011-token-estimation.md) | Bounded text heuristic with mandatory estimate labeling | Accepted | Usage accuracy, `usage_source` labeling, tpm limiting |
 | [0012](adr/0012-apache-2-license.md) | Apache License 2.0 for the project | Accepted | Distribution and contribution terms; which dependency licenses are acceptable |
+| [0013](adr/0013-gemini-verification-model.md) | Gemini verification model | Accepted | IR-034 and IR-040 |
 
 The remaining `Proposed` record must be decided before the work it constrains starts. It is tracked
 as a Phase 0 task; concrete provider adapters may not be built around an assumed answer. ADR-0012 is
@@ -208,6 +209,15 @@ real alternative.
 ### 2.18 External contributions (IR-200)
 
 D-89 supersedes D-61 for public development. Contributors use their own Git identity and submit changes through forks. The owner reviews changes and merges after checks pass. This preserves authorship as participation expands beyond the original solo workflow.
+
+### 2.19 Gemini non-streaming adapter (IR-034)
+
+D-90. The client probes the models list with a one-item page and uses injected per-model
+capability declarations. Streaming stays unsupported until Phase 9. Preserve native function
+IDs and opaque thought signatures across tool turns by encoding signed pairs in the normalized
+tool call ID. Never log that value. Plain IDs remain valid for unsigned calls. Decode only
+at the Gemini boundary. The API key travels exclusively in the Google authentication header.
+Keep upstream error details local to classification and return sanitized errors.
 
 ## 3. Decisions deliberately deferred
 

@@ -516,7 +516,7 @@ adapter-specific exemptions without an ADR — an exemption means normalization 
 retries internally fails the suite.
 
 ### IR-034 — Adapter A
-**Description.** Native Google Gemini adapter (ADR-0009), with declared capabilities,
+**Description.** Native Google Gemini adapter (ADR-0009, ADR-0013), with declared capabilities,
 recorded fixtures, and full contract-suite compliance.
 **Dependencies.** IR-033, IR-005.
 **Files.** `internal/provider/gemini/{adapter.go,translate.go,classify.go}`,
@@ -591,7 +591,7 @@ response field is renamed or dropped.
 ### IR-040 — Registry configuration schema
 **Description.** YAML schema for logical models (id, display name, aliases, capabilities,
 context window, max output, deprecated) and routes (provider, upstream model, priority, weight,
-prices, enabled), with strict validation.
+prices, enabled), with strict validation. See ADR-0013 for the Gemini verification target.
 **Dependencies.** IR-036, IR-006.
 **Files.** `internal/config/registry.go`, `config/inferroute.example.yaml`,
 `internal/config/testdata/registry/`.

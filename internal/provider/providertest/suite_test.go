@@ -2,6 +2,7 @@ package providertest
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"inferroute/internal/provider"
 	"sync"
@@ -296,11 +297,19 @@ func toolResponse() *provider.Response {
 	return &provider.Response{Choices: []provider.Choice{{
 		FinishReason: provider.FinishReasonToolCalls,
 		Message: provider.Message{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{
-			ID: "call_1", Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{\"key\":\"value\"}`},
+			ID: "call_1", Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{"key":"value"}`},
 		}}},
 	}}}
 }
 
 func contractCapabilities() provider.Capabilities {
 	return provider.Capabilities{Tools: true, JSONMode: true, ContextWindow: 4096, MaxOutputTokens: 1024}
+}
+
+func TestToolArgumentsAreJSON(t *testing.T) {
+	t.Parallel()
+	args := requestFor(ScenarioToolResult).Messages[0].ToolCalls[0].Function.Arguments
+	if !json.Valid([]byte(args)) {
+		t.Fatal("contract tool arguments must be valid JSON")
+	}
 }

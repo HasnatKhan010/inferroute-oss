@@ -205,7 +205,7 @@ func requestFor(scenario Scenario) *provider.Request {
 		}
 	case ScenarioToolResult:
 		request.Messages = []provider.Message{
-			{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: contractToolID, Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{\"key\":\"value\"}`}}}},
+			{Role: provider.RoleAssistant, ToolCalls: []provider.ToolCall{{ID: contractToolID, Type: "function", Function: provider.ToolCallFunction{Name: "lookup", Arguments: `{"key":"value"}`}}}},
 			{Role: provider.RoleTool, ToolCallID: contractToolID, Content: []provider.ContentPart{{Type: provider.PartTypeText, Text: "result"}}},
 		}
 	case ScenarioMaxTokens:
@@ -238,7 +238,7 @@ func checkToolCall(scenario Scenario, response *provider.Response, err error) []
 		return fail(scenario, "tool finish reason or call count is incorrect")
 	}
 	call := choice.Message.ToolCalls[0]
-	if call.ID != contractToolID || call.Function.Name != "lookup" || call.Function.Arguments != `{\"key\":\"value\"}` {
+	if call.ID != contractToolID || call.Function.Name != "lookup" || call.Function.Arguments != `{"key":"value"}` {
 		return fail(scenario, "tool call fields were normalized incorrectly")
 	}
 	return nil

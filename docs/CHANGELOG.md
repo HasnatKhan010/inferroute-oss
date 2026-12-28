@@ -26,6 +26,8 @@ complete and the production deployment has been validated per
 
 ### Added
 
+- The internal Chat Completions adapter supports bounded text generation and single-function turns (IR-035). Gateway registration is pending. OpenRouter verification is tracked in #13.
+
 - Windows loopback verification (IR-026): the native Windows gate now follows the full race suite
   with independent raw TCP and curl health probes, failing on the first timeout or non-200 status.
 

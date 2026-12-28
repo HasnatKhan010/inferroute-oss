@@ -319,7 +319,7 @@ Tracked, not guessed. Each must be resolved by an ADR before the phase that need
 
 | ID | Question | Needed by |
 |----|----------|-----------|
-| Q1 | [ADR-0009](adr/0009-initial-provider-adapters.md) selects native Gemini and the generic OpenAI-compatible adapter via OpenRouter for `ir-chat-large`. See [ADR-0013](adr/0013-gemini-verification-model.md) for the revised Gemini model. | Phase 2 |
+| Q1 | [ADR-0009](adr/0009-initial-provider-adapters.md) selects native Gemini and the generic OpenAI-compatible adapter via OpenRouter for `ir-chat-large`. See [ADR-0013](adr/0013-gemini-verification-model.md) for the revised Gemini model and [ADR-0014](adr/0014-compatible-verification.md) for the generic adapter verification targets. | Phase 2 |
 | Q2 | **Resolved by [ADR-0010](adr/0010-configuration-authority.md):** YAML is authoritative through Phase 6; PostgreSQL becomes authoritative after a transactional seed-on-empty bootstrap in Phase 7. | Phase 7 |
 | Q3 | **Resolved by [ADR-0011](adr/0011-token-estimation.md):** ship a bounded text heuristic, use `unknown` outside verified profiles, and never present estimates as reported usage. | Phase 8 |
 | Q4 | Dashboard authentication mechanism before SSO exists (admin key vs session cookie)? | Phase 11 |

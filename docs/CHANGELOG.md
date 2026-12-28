@@ -188,8 +188,7 @@ See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for the full list, including the delibera
 ## [v0.X.Y] — YYYY-MM-DD
 
 ### Added
-
- <capability a client or operator can now use> (IR-0NN)
+- <capability a client or operator can now use> (IR-0NN)
 
 ### Changed
 - <observable behavior that is now different, and what a user must do about it> (IR-0NN)

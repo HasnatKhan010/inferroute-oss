@@ -425,6 +425,29 @@ go tool pprof -http=:7000 http://localhost:9464/debug/pprof/profile?seconds=30
 | `go: unlinkat …\go-build…\<pkg>.test.exe: The process cannot access the file…` **after** every test printed `ok` | **Windows only.** The earlier sharing violation was superseded before its lock owner was captured (KI-008) | Do not add retries or scanner exclusions. Check Code Integrity event 3077 first; use the native Windows CI gate |
 | Docker Desktop never becomes ready; `docker version` hangs or reports the daemon is unreachable | **Windows only.** A previously killed Docker backend left orphaned AF_UNIX socket files. Windows implements these as reparse points that cannot be opened, stat'd, or deleted once orphaned, so the backend aborts at startup trying to re-bind one | Read `%LOCALAPPDATA%\Docker\backend.error.json` — it names the exact socket path. Quit Docker Desktop, then **rename the socket's parent directory** aside (`Rename-Item`); deleting the file itself fails with `The file cannot be accessed by the system.`, but renaming the parent does not require opening its children. Known locations: `%LOCALAPPDATA%\Docker\run\` and `%LOCALAPPDATA%\docker-secrets-engine\`. Clear **all** of them before restarting — the backend aborts on the first one it hits, so fixing them one at a time just moves the error. A reboot also clears them |
 
+### README quickstart port already in use (IR-203)
+
+If another service uses a [quickstart](../../README.md#running-it) port, the gateway
+can report `http_addr: could not bind listener` for `18080` or
+`metrics_addr: could not bind listener` for `19464`. Leave that service running
+and pick two distinct free ports on `127.0.0.1`. From the repository root, run
+
+```sh
+go run ./cmd/gateway -http-addr=127.0.0.1:18081 -metrics-addr=127.0.0.1:19465
+```
+
+In a second terminal, send both requests to the HTTP port (`18081` here).
+The metrics listener uses `19465`. Use `curl.exe` on Windows.
+
+```sh
+curl -i http://127.0.0.1:18081/ready
+curl -i http://127.0.0.1:18081/v1/models
+```
+
+Expect HTTP 200 for both. With the quickstart defaults, `/ready` reports `ok` for
+`config` and `registry`, and the model list includes `ir-chat-large`. Stop the
+gateway with Ctrl+C in the first terminal.
+
 ### Windows executable cleanup investigation (IR-023)
 
 On 2026-09-02, ordinary `make test` printed `ok` for both tested packages, then exited 2

@@ -153,6 +153,9 @@ complete and the production deployment has been validated per
 
 ### Fixed
 
+- The local setup guide now shows how to start the README quickstart on alternate ports
+  and check readiness and models without stopping the other service (IR-203).
+
 - A public readiness router constructed without its gate now fails closed with the existing 503
   JSON response instead of panicking (IR-027). Server construction still requires an explicit
   shared gate, so normal startup cannot silently lose drain coordination.

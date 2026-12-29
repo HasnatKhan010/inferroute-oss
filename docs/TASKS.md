@@ -51,7 +51,7 @@ work. If a task's status here says `DONE`, it is finished — do not rebuild it.
 | IR-200 | 0 | Publish community guides and update contributor workflow | DONE | IR-199 | GitHub private reporting enabled and confirmed by API. Documentation checker passed on 55 documents. |
 | IR-201 | 0 | Document the minimum Go version in the README quickstart | PLANNED | IR-199 | Match go.mod and verify startup |
 | IR-202 | 0 | Add a sample readiness response to the README | PLANNED | IR-199 | Compare with live /ready JSON |
-| IR-203 | 0 | Document a quickstart port conflict workaround | PLANNED | IR-199 | Verify both endpoints on alternate ports |
+| IR-203 | 0 | Document a quickstart port conflict workaround | IN_PROGRESS | IR-199 | Ubuntu 26.04, Go 1.27.5. Reproduced both port conflicts. Moved the HTTP and metrics listeners to 18081 and 19465. Both HTTP checks returned 200 on 18081 with config and registry ok and ir-chat-large listed. Docs check and git diff --check passed. CI pending. |
 | IR-204 | 0 | Illustrate the gateway quickstart and contributor paths | DONE | IR-200 | SVG parsed, GitHub Markdown contains banner, diagram block and issue links. Documentation checker passed. |
 | IR-205 | 0 | Publish the project overview on GitHub Pages | DONE | IR-204 | Published via GitHub Pages. Redesign reviewed at five widths from 320 to 1440 px. Verified four endpoint previews, keyboard navigation, both shell options and all four copy payloads. KI-012 resolved. |
 | IR-206 | 0 | Interactive 3D gateway on the project site | DONE | IR-205 | Built the local Pages bundle. Verified five viewport widths, simulated touch, keyboard controls, reduced motion, fallback and the three-step request trace. |
